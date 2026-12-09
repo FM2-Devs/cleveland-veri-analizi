@@ -22,6 +22,12 @@ python kaynak/veri_indir.py
 
 Ham veri `veri/ham/` altına indirilir ve doğrulanır (303 satır, 14 sütun). Dosyalar varsa indirme atlanır.
 
+## Testler
+
+```bash
+python -m pytest testler
+```
+
 ## Klasör yapısı
 
 ```
@@ -31,6 +37,7 @@ defterler/       Jupyter defterleri
 kaynak/          Python modülleri (veri_indir.py vb.)
 panel/           Streamlit paneli
 sonuclar/        Tablolar ve şekiller
+testler/         pytest testleri
 ```
 
 ## Veri atfı
