@@ -34,7 +34,7 @@ python -m pytest testler
 veri/ham/        Ham Cleveland verisi ve açıklama dosyası
 veri/islenmis/   İşlenmiş veri
 defterler/       Jupyter defterleri
-kaynak/          Python modülleri (veri_indir.py, knn.py, kmeans.py vb.)
+kaynak/          Python modülleri (veri_indir.py, knn.py, kmeans.py, modeller.py vb.)
 panel/           Streamlit paneli
 sonuclar/        Tablolar ve şekiller
 testler/         pytest testleri

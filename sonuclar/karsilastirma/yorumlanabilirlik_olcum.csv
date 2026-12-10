@@ -1,0 +1,7 @@
+model,saklanan_deger_sayisi,tanim,n_egitim,n_sutun
+Çoğunluk tabanı,1,tek sınıf etiketi,242,25
+Lojistik regresyon,26,sıfırdan farklı katsayı + kesişim,242,25
+K-NN,6292,saklanan eğitim kayıtları (satır x sütun) + etiketler,242,25
+K-Means (K sabit),10,küme merkezi değerleri (K x sütun),242,5
+Random Forest,4322,toplam ağaç düğümü (300 ağaç),242,25
+SVM,3771,destek vektörleri x (sütun + çift katsayı) + kesişim,242,25
