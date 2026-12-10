@@ -1,0 +1,8 @@
+model,dogruluk_ort,duyarlilik_ort,dogruluk_hedef,duyarlilik_hedef,ikisi_birden,katman_dogruluk_ge_080,katman_duyarlilik_ge_080,katman_ikisi_birden,n_katman
+Çoğunluk tabanı,0.541256830601093,0.0,False,False,False,0,0,0,50
+Lojistik regresyon,0.8379289617486338,0.7776984126984126,True,False,False,41,17,17,50
+K-NN,0.8155792349726777,0.7476190476190476,True,False,False,37,8,8,50
+K-Means (K sabit),0.7060983606557377,0.6587037037037037,False,False,False,2,1,0,50
+K-Means (K eğitimde),0.704431693989071,0.6542592592592592,False,False,False,2,1,0,50
+Random Forest,0.829377049180328,0.7632539682539682,True,False,False,39,17,17,50
+SVM,0.8383169398907103,0.766931216931217,True,False,False,39,15,14,50
