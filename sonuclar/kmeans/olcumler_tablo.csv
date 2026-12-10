@@ -1,0 +1,12 @@
+olcut,deger
+"K-Means fit (ms, n_init=20)",12.616542999921876
+K-Means predict 303 satir (ms),1.2151189998803602
+K-NN (k=5) fit (ms),7.866735000106928
+K-NN (k=5) predict 303 satir (ms),4.905724500076758
+silhouette (K=2),0.2374487871865347
+silhouette < 0 olan nokta orani,0.0594059405940594
+ARI: en uc 10 satir cikarilinca (kalan satirlar),0.9459264084135263
+"ARI: rastgele 10 satir cikarilinca (30 tekrar, ort)",0.928094149878725
+"ARI: rastgele 10 satir cikarilinca (30 tekrar, en dusuk)",0.854973631626218
+"tohum ikili ARI ort (n_init=20, 30 tohum)",0.9425380012622828
+"tohum ikili ARI min (n_init=20, 30 tohum)",0.8595492516719261
