@@ -1,0 +1,8 @@
+model,dogruluk,duyarlilik,roc_auc,dogruluk_fark_knn,dogruluk_holm_p,dogruluk_sonuc,duyarlilik_fark_knn,duyarlilik_holm_p,duyarlilik_sonuc,roc_auc_fark_knn,roc_auc_holm_p,roc_auc_sonuc
+Çoğunluk tabanı,"0,5413 ± 0,0053","0,0000 ± 0,0000","0,5000 ± 0,0000","-0,2743","<0,001",anlamlı,"-0,7476","<0,001",anlamlı,"-0,3901","<0,001",anlamlı
+Lojistik regresyon,"0,8379 ± 0,0452","0,7777 ± 0,0620","0,9074 ± 0,0331","+0,0223","0,774",fark gösterilemedi,"+0,0301","0,801",fark gösterilemedi,"+0,0172","0,748",fark gösterilemedi
+K-NN,"0,8156 ± 0,0437","0,7476 ± 0,0676","0,8901 ± 0,0373",referans,,,referans,,,referans,,
+K-Means (K sabit),"0,7061 ± 0,0596","0,6587 ± 0,0878","0,7025 ± 0,0603","-0,1095","0,008",anlamlı,"-0,0889","0,334",fark gösterilemedi,"-0,1876","<0,001",anlamlı
+K-Means (K eğitimde),"0,7044 ± 0,0591","0,6543 ± 0,0904","0,7032 ± 0,0612","-0,1111","0,006",anlamlı,"-0,0934","0,305",fark gösterilemedi,"-0,1869","<0,001",anlamlı
+Random Forest,"0,8294 ± 0,0450","0,7633 ± 0,0674","0,9074 ± 0,0333","+0,0138","0,774",fark gösterilemedi,"+0,0156","1,000",fark gösterilemedi,"+0,0173","0,748",fark gösterilemedi
+SVM,"0,8383 ± 0,0475","0,7669 ± 0,0686","0,9034 ± 0,0351","+0,0227","0,774",fark gösterilemedi,"+0,0193","1,000",fark gösterilemedi,"+0,0133","0,748",fark gösterilemedi
