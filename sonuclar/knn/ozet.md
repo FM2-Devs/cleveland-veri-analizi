@@ -56,11 +56,11 @@ Seçilen yapılandırmayla yapılan ikinci karşılaştırma (`sadelestirme_tabl
 
 ## K-NN başarı kestirimi
 
-K-NN'in tarafsız başarı kestirimi yalnızca iç içe CV sonucudur: doğruluk 0.8156 ± 0.0437, duyarlılık 0.7476 ± 0.0676. Test verisiyle seçilmiş sayılar (seçilen yapılandırmanın aynı katmanlardaki 0,8370 doğruluk / 0,7734 duyarlılığı, K eğrisinin en yüksek noktaları) iyimserdir ve başarı olarak raporlanmamalıdır.
+K-NN'in tarafsız başarı kestirimi yalnızca iç içe CV sonucudur: doğruluk 0,8156 ± 0,0437, duyarlılık 0,7476 ± 0,0676. Test verisiyle seçilmiş sayılar (seçilen yapılandırmanın aynı katmanlardaki 0,8370 doğruluk / 0,7734 duyarlılığı, K eğrisinin en yüksek noktaları) iyimserdir ve başarı olarak raporlanmamalıdır.
 
 ## Duyarlılık hedefi için gerekçe
 
-Duyarlılık 0.7476 ile hedefin (0,80) altındadır; özgüllük 0.8733 ± 0.0572. Model hastayı kaçırmaya, sağlıklıyı hasta saymaktan daha yatkındır. ROC AUC 0.8901 ± 0.0373; sıralama yeteneği iyidir, bu nedenle sabit 0,5 eşiği duyarlılığı sınırlıyor olabilir, ancak bu henüz sınanmadı. Hedefi tutturmak için test verisine bakılmadı, hiperparametreler bu amaçla ayarlanmadı.
+Duyarlılık 0,7476 ile hedefin (0,80) altındadır; özgüllük 0,8733 ± 0,0572. Model hastayı kaçırmaya, sağlıklıyı hasta saymaktan daha yatkındır. ROC AUC 0,8901 ± 0,0373; sıralama yeteneği iyidir, bu nedenle sabit 0,5 eşiği duyarlılığı sınırlıyor olabilir, ancak bu henüz sınanmadı. Hedefi tutturmak için test verisine bakılmadı, hiperparametreler bu amaçla ayarlanmadı.
 
 ## G paketine devir notu
 
@@ -77,7 +77,7 @@ Duyarlılık 0.7476 ile hedefin (0,80) altındadır; özgüllük 0.8733 ± 0.057
 2. *Yorumlanabilir.* Her tahmin gerçek komşu kayıtlarla açıklanabilir: örnek hastada K=17 komşunun hepsi "Hastalık var" idi (en yakın mesafe 2,067, en uzak 7,467) ve model P=1,0 verdi.
 3. *Eğitimi neredeyse yok.* Fit ve tahmin süreleri milisaniye düzeyindedir (242 eğitim satırı, ön işleme dahil; 61 satırın tahmini satır başına yaklaşık 0,1 ms; bu çalıştırmadaki ölçüm yukarıdaki süre çıktısındadır); süreler makineye ve çalıştırmaya göre değişir.
 4. *K'ya dayanıklı düzlük.* K=5-40 arasında (uniform) doğruluk 0,8185-0,8298 aralığında kalır (K=20: 0,8238, K=40: 0,8198); K=1 hariç belirgin bir çöküş yoktur.
-5. *Sadeleştirme gerektirmiyor.* 25 sütunla tam sürüm, 14 sadeleştirilmiş sürümün hiçbirinden anlamlı biçimde kötü değil (en iyi fark +0,0119, p=0,439).
+5. *Sadeleştirmeden kazanç gösterilemedi.* 14 sadeleştirilmiş sürümün hiçbiri 25 sütunlu tam sürümden anlamlı biçimde iyi değil (en iyi fark +0,0119, p=0,439).
 
 **Eksiler**
 1. *Ölçeklemeye çok duyarlı.* Ölçeksiz doğruluk 0,8215'ten 0,6404'e, duyarlılık 0,7936'dan 0,5565'e düşer (p<0,0001).
