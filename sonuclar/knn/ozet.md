@@ -75,7 +75,7 @@ Duyarlılık 0.7476 ile hedefin (0,80) altındadır; özgüllük 0.8733 ± 0.057
 **Artılar**
 1. *Basit ve rekabetçi.* İç içe CV doğruluğu 0,8156 ± 0,0437, çoğunluk tabanı 0,5413'ün yaklaşık 0,27 üstünde; ROC AUC 0,8901 ± 0,0373; özgüllük 0,8733, kesinlik 0,8372.
 2. *Yorumlanabilir.* Her tahmin gerçek komşu kayıtlarla açıklanabilir: örnek hastada K=17 komşunun hepsi "Hastalık var" idi (en yakın mesafe 2,067, en uzak 7,467) ve model P=1,0 verdi.
-3. *Eğitimi neredeyse yok.* Fit süresi 20,4 ms (242 eğitim satırı, ön işleme dahil); 61 satırın tahmini 8,1 ms (satır başına yaklaşık 0,13 ms); süreler makineye ve çalıştırmaya göre değişir.
+3. *Eğitimi neredeyse yok.* Fit ve tahmin süreleri milisaniye düzeyindedir (242 eğitim satırı, ön işleme dahil; 61 satırın tahmini satır başına yaklaşık 0,1 ms; bu çalıştırmadaki ölçüm yukarıdaki süre çıktısındadır); süreler makineye ve çalıştırmaya göre değişir.
 4. *K'ya dayanıklı düzlük.* K=5-40 arasında (uniform) doğruluk 0,8185-0,8298 aralığında kalır (K=20: 0,8238, K=40: 0,8198); K=1 hariç belirgin bir çöküş yoktur.
 5. *Sadeleştirme gerektirmiyor.* 25 sütunla tam sürüm, 14 sadeleştirilmiş sürümün hiçbirinden anlamlı biçimde kötü değil (en iyi fark +0,0119, p=0,439).
 

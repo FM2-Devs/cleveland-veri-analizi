@@ -117,7 +117,7 @@ Doğruluk >= 0,80 tutturan modeller: Lojistik regresyon, K-NN, Random Forest, SV
 
 Her hücre 50 dış katmanın ortalama ± std'sidir (ayarsız yapılandırma: seçim iyimserliği yok). K-NN karşısındaki Nadeau-Bengio / Holm testleri: `ogrenme_boyutu_test_tablo.csv`.
 
-Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: Lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. %100'den %30'a doğruluk kaybı: Random Forest 0,0036, K-NN 0,0076, Lojistik regresyon 0,0108, SVM 0,0171 (K-NN kaybı 2. sırada, 1 = en az kayıp; dört modelde de kayıp en çok 0,0171: bu aralıkta eğriler düze yakındır, karşılaştırma zayıf ayırt edicidir). K-NN %30'da 4. sırada (en yüksek: Lojistik regresyon; hiçbir fark Holm sonrası anlamlı değil): K-NN küçük veride avantajlı değil.
+Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: Lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. %100'den %30'a doğruluk kaybı: Random Forest 0,0036, K-NN 0,0076, Lojistik regresyon 0,0108, SVM 0,0171 (K-NN kaybı 2. sırada, 1 = en az kayıp; dört modelde de kayıp en çok 0,0171: bu aralıkta eğriler düze yakındır, karşılaştırma zayıf ayırt edicidir). K-NN %30'da 4. sırada (en yüksek: Lojistik regresyon; hiçbir fark Holm sonrası anlamlı değil): K-NN'in küçük veri avantajı gösterilemedi.
 
 Ayarın (iç içe CV) ayarsız varsayılana göre doğruluk kazancı: Lojistik regresyon +0,0003 (Holm p=1,000), SVM +0,0040 (Holm p=1,000), Random Forest +0,0099 (Holm p=1,000), K-NN -0,0059 (Holm p=1,000).
 
@@ -125,14 +125,14 @@ Ayarın (iç içe CV) ayarsız varsayılana göre doğruluk kazancı: Lojistik r
 
 | Model | Fit (ms) | Tahmin (ms, 61 satır) |
 |---|---|---|
-| Çoğunluk tabanı | 16,0 | 6,17 |
-| Lojistik regresyon | 20,3 | 6,34 |
-| K-NN | 16,2 | 7,01 |
-| K-Means (K sabit) | 14,6 | 2,55 |
-| Random Forest | 289,9 | 20,58 |
-| SVM | 17,9 | 6,90 |
+| Çoğunluk tabanı | 16,2 | 6,17 |
+| Lojistik regresyon | 20,4 | 6,29 |
+| K-NN | 16,3 | 7,00 |
+| K-Means (K sabit) | 20,2 | 2,57 |
+| Random Forest | 291,5 | 20,87 |
+| SVM | 18,0 | 6,87 |
 
-Fit süresi sırası (kısadan uzuna, LR/K-NN/RF/SVM): K-NN, SVM, Lojistik regresyon, Random Forest; tahmin süresi sırası: Lojistik regresyon, SVM, K-NN, Random Forest. Çoğunluk tabanı yalnızca ön işlemeyi ölçer (fit 16,0 ms, tahmin 6,17 ms); K-NN'in bunun üstündeki fit süresi +0,2 ms, tahmin süresi +0,83 ms, yani süre farkları büyük ölçüde ön işlemedir ve K-NN'in «eğitimsizliği» bu ölçekte süreyle ölçülebilir bir avantaj değildir. RF fit süresi tabanın 18 katıdır. Süreler makineye ve çalıştırmaya göre değişir; milisaniye düzeyinde olduğundan bu veri boyutunda pratikte önemsizdir.
+Fit süresi sırası (kısadan uzuna, LR/K-NN/RF/SVM): K-NN, SVM, Lojistik regresyon, Random Forest; tahmin süresi sırası: Lojistik regresyon, SVM, K-NN, Random Forest. Çoğunluk tabanı yalnızca ön işlemeyi ölçer (fit 16,2 ms, tahmin 6,17 ms); K-NN'in bunun üstündeki fit süresi +0,1 ms, tahmin süresi +0,83 ms, yani süre farkları büyük ölçüde ön işlemedir ve K-NN'in «eğitimsizliği» bu ölçekte süreyle ölçülebilir bir avantaj değildir. RF fit süresi tabanın 18 katıdır. Süreler makineye ve çalıştırmaya göre değişir; milisaniye düzeyinde olduğundan bu veri boyutunda pratikte önemsizdir.
 
 ## Yorumlanabilirlik
 
@@ -160,8 +160,8 @@ Ayar dağılımı (50 dış katman). Bu ölçüt ızgara boyutuna bağlıdır ve
 5. **K-NN doğrulukta en iyi model değildir;** avantajı doğruluk olarak sunmak veriyle desteklenmez.
 6. Doğruluk >= 0,80 tutturan modeller: Lojistik regresyon, K-NN, Random Forest, SVM. Duyarlılık >= 0,80 tutturan modeller: yok. İkisini birden tutturan: yok.
 7. **K-Means.** K-Means (K sabit) küme -> etiket sınıflandırıcısı olarak doğruluk 0,7061 ± 0,0596, duyarlılık 0,6587 ± 0,0878, ROC AUC 0,7025 ± 0,0603; K-Means (K sabit) - K-NN doğruluk farkı -0,1095 (ham p=0,002, Holm p=0,008; anlamlı (Holm p<0,05)); K-Means (K sabit) - taban doğruluk farkı +0,1648 (Holm p<0,001; anlamlı (Holm p<0,05)); K-Means (K sabit) - K-NN duyarlılık farkı -0,0889 (ham p=0,084, Holm p=0,334; fark gösterilemedi). K-Means tabandan anlamlı derecede iyi ama K-NN'in anlamlı olarak gerisindedir. K-Means etiketsiz bir yöntemdir; küme yapısının hastalık etiketiyle yalnızca kısmen örtüşmesi bir bulgudur, eksiklik değildir. AUC, kümelerin hastalık oranından geldiği için en fazla K farklı skor üretir (K=2: en fazla iki).
-8. **Neden K-NN / K-Means.** K-NN: parametrik varsayım yok ve tahmin gerçek komşu kayıtlarla açıklanabilir (niteliksel; sayıyla kanıtlanmadı). Ölçülen: eğitim aşaması yok, ancak ön işleme dışında fit süresi farkı +0,2 ms olduğundan bu süreyle ayırt edilemez; model 6292 değer saklar (LR: 26), yani boyut olarak kompakt değildir; ayar dağılımı için yukarıdaki (karşılaştırılamaz) ölçüte bakın. K-Means: merkezler 10 değerle okunabilir (5 sürekli özelliğin özgün birimlerinde yorumlanır), ancak sınıflandırma doğruluğu K-NN'den düşüktür (yukarıdaki fark).
-9. **Küçük örneklem.** Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: Lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. %100'den %30'a doğruluk kaybı: Random Forest 0,0036, K-NN 0,0076, Lojistik regresyon 0,0108, SVM 0,0171 (K-NN kaybı 2. sırada, 1 = en az kayıp; dört modelde de kayıp en çok 0,0171: bu aralıkta eğriler düze yakındır, karşılaştırma zayıf ayırt edicidir). K-NN %30'da 4. sırada (en yüksek: Lojistik regresyon; hiçbir fark Holm sonrası anlamlı değil): K-NN küçük veride avantajlı değil.
+8. **Neden K-NN / K-Means.** K-NN: parametrik varsayım yok ve tahmin gerçek komşu kayıtlarla açıklanabilir (niteliksel; sayıyla kanıtlanmadı). Ölçülen: eğitim aşaması yok, ancak ön işleme dışında fit süresi farkı +0,1 ms olduğundan bu süreyle ayırt edilemez; model 6292 değer saklar (LR: 26), yani boyut olarak kompakt değildir; ayar dağılımı için yukarıdaki (karşılaştırılamaz) ölçüte bakın. K-Means: merkezler 10 değerle okunabilir (5 sürekli özelliğin özgün birimlerinde yorumlanır), ancak sınıflandırma doğruluğu K-NN'den düşüktür (yukarıdaki fark).
+9. **Küçük örneklem.** Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: Lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. %100'den %30'a doğruluk kaybı: Random Forest 0,0036, K-NN 0,0076, Lojistik regresyon 0,0108, SVM 0,0171 (K-NN kaybı 2. sırada, 1 = en az kayıp; dört modelde de kayıp en çok 0,0171: bu aralıkta eğriler düze yakındır, karşılaştırma zayıf ayırt edicidir). K-NN %30'da 4. sırada (en yüksek: Lojistik regresyon; hiçbir fark Holm sonrası anlamlı değil): K-NN'in küçük veri avantajı gösterilemedi.
 10. **Sonuç.** K-NN doğruluk, duyarlılık ve AUC bakımından denetimli rakiplerine genel bir üstünlük göstermedi (sayısal sıralamada geridir, fark gösterilemedi); LR, K-NN'den sayısal olarak daha doğru (fark +0,0223; gösterilemedi), 26 değerle tanımlanır (K-NN 6292); K-NN'in savunulabilir avantajı niteliksel ve sezgiseldir: tahmin, gerçek benzer hastalara bakılarak açıklanır; bu çalışma bu avantajı sayıyla kanıtlamadı ve ölçülen ölçütlerde (doğruluk, duyarlılık, AUC, model boyutu) K-NN'in LR / SVM'ye üstünlüğü gösterilemedi; K-Means sınıflandırma için uygun bir model değildir (K-NN'den anlamlı olarak kötü), keşifsel kümeleme aracı olarak değer taşır.
 
 ## Model artıları / eksileri (bu çalışmadaki bulgulara göre)
@@ -171,7 +171,7 @@ Ayar dağılımı (50 dış katman). Bu ölçüt ızgara boyutuna bağlıdır ve
 **Artılar**
 1. Tabandan anlamlı olarak iyi ve rekabetçi: doğruluk 0,8156 ± 0,0437, duyarlılık 0,7476 ± 0,0676, ROC AUC 0,8901 ± 0,0373; K-NN - taban doğruluk farkı +0,2743 (Holm p<0,001; anlamlı (Holm p<0,05)).
 2. Tahmin gerçek komşu kayıtlarla gösterilebilir (örnek hastada K=17 komşudan 17 tanesi Hastalık var; niteliksel avantaj, sayıyla kanıtlanmadı).
-3. Eğitim aşaması yok, ancak ön işleme dışında fit süresi farkı +0,2 ms (16,2 ms toplam); bu ölçekte süreyle ölçülebilir bir avantaj değildir.
+3. Eğitim aşaması yok, ancak ön işleme dışında fit süresi farkı +0,1 ms (16,3 ms toplam); bu ölçekte süreyle ölçülebilir bir avantaj değildir.
 
 **Eksiler**
 1. K-NN doğrulukta en iyi model değil: SVM - K-NN doğruluk farkı +0,0227 (ham p=0,258, Holm p=0,774; fark gösterilemedi).
@@ -184,7 +184,7 @@ Ayar dağılımı (50 dış katman). Bu ölçüt ızgara boyutuna bağlıdır ve
 
 **Artılar**
 1. Tabandan anlamlı olarak iyi: K-Means (K sabit) - taban doğruluk farkı +0,1648 (Holm p<0,001; anlamlı (Holm p<0,05)); etiketsiz bir yapıdan, yalnızca 10 merkez değeriyle.
-2. Merkezler okunabilir ve model çok küçüktür (10 değer); fit 14,6 ms, tahmin 2,55 ms (milisaniye düzeyinde; hız avantaj olarak iddia edilmez).
+2. Merkezler okunabilir ve model çok küçüktür (10 değer); fit 20,2 ms, tahmin 2,57 ms (milisaniye düzeyinde; hız avantaj olarak iddia edilmez).
 
 **Eksiler**
 1. Sınıflandırma olarak zayıf: doğruluk 0,7061 ± 0,0596, duyarlılık 0,6587 ± 0,0878, ROC AUC 0,7025 ± 0,0603; K-Means (K sabit) - K-NN doğruluk farkı -0,1095 (ham p=0,002, Holm p=0,008; anlamlı (Holm p<0,05)).
@@ -223,7 +223,7 @@ Ayar dağılımı (50 dış katman). Bu ölçüt ızgara boyutuna bağlıdır ve
 3. Permütasyon önemiyle özellik sıralaması verir (ilk üç: thal, cp, ca).
 
 **Eksiler**
-1. Fit süresi 289,9 ms (en uzun; tabanın 18 katı), tahmin 20,58 ms; 4322 düğüm saklar.
+1. Fit süresi 291,5 ms (en uzun; tabanın 18 katı), tahmin 20,87 ms; 4322 düğüm saklar.
 2. Ayarın (iç içe CV) ayarsız varsayılana doğruluk kazancı +0,0099 (Holm p=1,000; kazanç gösterilemedi); 50 dış katmanda 30 / 64 farklı yapılandırma seçildi.
 3. Duyarlılık 0,7633 ± 0,0674: hedef (0,80) tutmuyor.
 
