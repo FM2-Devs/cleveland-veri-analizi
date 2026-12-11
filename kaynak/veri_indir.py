@@ -3,8 +3,9 @@
 Kullanim: python kaynak/veri_indir.py
 
 Dosyalar veri/ham/ altina yazilir; varsa indirme atlanir (idempotent).
-Birincil kaynak UCI zip dosyasidir; basarisiz olursa ucimlrepo (kuruluysa)
-yedek olarak denenir. Yalnizca standart kutuphane gerekir.
+Birincil kaynak UCI zip dosyasidir; basarisiz olursa UCI'nin dogrudan
+klasoru denenir. Icerik once bellekte dogrulanir, sonra diske yazilir.
+Yalnizca standart kutuphane gerekir.
 """
 import io
 import sys
@@ -43,21 +44,9 @@ def _dogrudan():
             _indir(UCI_DOGRUDAN + "heart-disease.names"))
 
 
-def _ucimlrepo():
-    """Yedek: ucimlrepo ile ayni veriyi uretir (ham '?' isaretiyle yazar)."""
-    from ucimlrepo import fetch_ucirepo  # noqa: WPS433
-    d = fetch_ucirepo(id=45)
-    df = d.data.features.copy()
-    df["num"] = d.data.targets["num"]
-    df = df[SUTUNLAR]
-    metin = df.to_csv(header=False, index=False, na_rep="?")
-    aciklama = (d.metadata.get("additional_info", {}) or {}).get("summary", "") or ""
-    return metin.encode(), aciklama.encode()
-
-
-def dogrula(yol=VERI_DOSYASI):
+def dogrula_metin(metin):
     """303 satir, 14 sutun, '?' eksik isareti; sayilari dondurur."""
-    satirlar = [s for s in yol.read_text().splitlines() if s.strip()]
+    satirlar = [s for s in metin.splitlines() if s.strip()]
     if len(satirlar) != 303:
         raise ValueError(f"Beklenen 303 satir, bulunan {len(satirlar)}")
     alanlar = [s.split(",") for s in satirlar]
@@ -77,27 +66,45 @@ def dogrula(yol=VERI_DOSYASI):
     return sonuc
 
 
+def dogrula(yol=VERI_DOSYASI):
+    """Diskteki veri dosyasini dogrular (bkz. dogrula_metin)."""
+    return dogrula_metin(yol.read_text())
+
+
+def kaydet(veri, aciklama, klasor=HAM_KLASOR):
+    """Veri baytlarini once bellekte dogrular; gecerliyse diske yazar.
+
+    Bozuk ya da eksik icerikte ValueError verir ve diske hicbir sey yazmaz.
+    """
+    if not aciklama or not aciklama.strip():
+        raise ValueError("Aciklama dosyasi (heart-disease.names) bos")
+    sonuc = dogrula_metin(veri.decode("utf-8", errors="strict"))
+    klasor = Path(klasor)
+    klasor.mkdir(parents=True, exist_ok=True)
+    (klasor / VERI_DOSYASI.name).write_bytes(veri)
+    (klasor / ACIKLAMA_DOSYASI.name).write_bytes(aciklama)
+    return sonuc
+
+
 def main():
     if VERI_DOSYASI.exists() and ACIKLAMA_DOSYASI.exists():
         print("Ham veri zaten var, indirme atlandi.")
-    else:
-        HAM_KLASOR.mkdir(parents=True, exist_ok=True)
-        veri = aciklama = None
-        for ad, fonksiyon in (("UCI zip", _zipten),
-                              ("UCI dogrudan", _dogrudan),
-                              ("ucimlrepo", _ucimlrepo)):
-            try:
-                veri, aciklama = fonksiyon()
-                print(f"Kaynak: {ad}")
-                break
-            except Exception as hata:  # noqa: BLE001
-                print(f"{ad} basarisiz: {hata}", file=sys.stderr)
-        if veri is None:
-            sys.exit("Veri hicbir kaynaktan indirilemedi.")
-        VERI_DOSYASI.write_bytes(veri)
-        ACIKLAMA_DOSYASI.write_bytes(aciklama)
-        print("Ham veri yazildi.")
-    print("Dogrulama:", dogrula())
+        print("Dogrulama:", dogrula())
+        return
+    sonuc = None
+    for ad, fonksiyon in (("UCI zip", _zipten), ("UCI dogrudan", _dogrudan)):
+        try:
+            veri, aciklama = fonksiyon()
+            sonuc = kaydet(veri, aciklama)
+            print(f"Kaynak: {ad}")
+            break
+        except Exception as hata:  # noqa: BLE001
+            print(f"{ad} basarisiz: {hata}", file=sys.stderr)
+    if sonuc is None:
+        sys.exit("Veri UCI zip ve dogrudan klasorden alinamadi ya da dogrulanamadi; "
+                 "ag baglantisini kontrol edip yeniden deneyin.")
+    print("Ham veri yazildi.")
+    print("Dogrulama:", sonuc)
 
 
 if __name__ == "__main__":

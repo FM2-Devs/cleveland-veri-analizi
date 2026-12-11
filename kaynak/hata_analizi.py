@@ -191,6 +191,12 @@ def katman_isle(model, X, y, egitim, test, kurallar=None, ic_kat=IC_KAT,
     etiket, mesafe) da doner.
     Doner: sozluk (esikler, ic_oof_duyarlilik/ozgulluk, skor, tahmin_varsayilan,
     tahminler{kural}, y_gercek, test_indeks, ...).
+
+    Esik karsilastirmasi: `tahmin_varsayilan` modelin kendi `predict` karari
+    (K-NN'de oy esitliginde sinif 0, yani fiilen skor > 0,5); K1/K2 gibi
+    secilen esiklerle tahminler `skor >= esik` ile uretilir. Skor tam esikte
+    ise iki yol ayrisabilir (ornegin K1 esigi tam 0,5 olursa). Etkisi
+    onemsizdir, davranis bilerek korunmustur.
     """
     kurallar = KURALLAR if kurallar is None else kurallar
     egitim = np.asarray(egitim)
