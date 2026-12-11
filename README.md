@@ -64,7 +64,7 @@ panel/           Streamlit paneli
   pdf_oku.py       PDF rapor okuma ve doğrulama (yalnızca kendi şablonumuz)
   ornek_rapor_uret.py  sentetik örnek raporları üretir
   ornek_raporlar/  altı örnek rapor PDF'i ve ANAHTAR.md
-sonuclar/        Tablolar ve şekiller
+sonuclar/        Tablolar ve şekiller (sentez/: artı/eksi sentez notu ve özet tablolar, kaynak/sentez_tablo.py ile üretilir)
 testler/         pytest testleri
 ```
 
