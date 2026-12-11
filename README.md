@@ -34,7 +34,7 @@ python -m pytest testler
 streamlit run panel/app.py
 ```
 
-Panel tek sayfadır: hasta bilgileri elle girilir ya da PDF raporu ile yüklenir, dört yöntem (K-NN, lojistik regresyon, Random Forest, SVM) sonucu ve nedenini gösterir. K-NN seçiliyken en yakın hastalar tablo ve haritada görünür. "Bu modele ne kadar güvenilir?" kutusundaki sayılar yalnızca `sonuclar/karsilastirma/karsilastirma_tablo.csv` içindeki iç içe çapraz doğrulama sonuçlarından gelir (ortalama ve bir standart sapma aralığı). Paneldeki modeller yalnızca tahmin göstermek için tüm veride eğitilir, başarı ölçümü değildir. Girilen değerler ve yüklenen PDF diske yazılmaz.
+Panel tek sayfadır: hasta bilgileri elle girilir ya da PDF raporu ile yüklenir, dört yöntem (K-NN, lojistik regresyon, Random Forest, SVM) sonucu ve nedenini gösterir. K-NN seçiliyken en yakın hastalar tablo ve haritada görünür. "Bu modele ne kadar güvenilir?" kutusundaki sayılar yalnızca `sonuclar/karsilastirma/karsilastirma_tablo.csv` içindeki iç içe çapraz doğrulama sonuçlarından gelir (ortalama ve bir standart sapma aralığı). Paneldeki modeller yalnızca tahmin göstermek için tüm veride eğitilir, başarı ölçümü değildir. Girilen değerler ve yüklenen PDF diske yazılmaz. Tarayıcıda yalnızca animasyon için model çıktı sayıları (hasta girdisi değil) oturum belleğinde tutulur ve sekme kapanınca silinir.
 
 ### Örnek raporlar
 

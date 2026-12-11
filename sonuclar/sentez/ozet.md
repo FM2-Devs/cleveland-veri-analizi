@@ -8,7 +8,7 @@ Bu not yeni deney içermez. Önceki çalışmaların sonuçlarını (K-NN, K-Mea
 
 Ne soruyoruz: Sonuç tek bakışta ne söylüyor?
 
-1. K-NN doğrulukta en iyi model değildir. Sıra: SVM 0,8383 ± 0,0475, lojistik regresyon 0,8379 ± 0,0452, Random Forest 0,8294 ± 0,0450, K-NN 0,8156 ± 0,0437 (`karsilastirma/ozet.md`). K-NN karşısındaki hiçbir fark Holm sonrası anlamlı değildir, doğrulukta en küçük Holm p değeri 0,774, dört ölçütün hepsinde 0,748'dir. Yani fark gösterilemedi.
+1. K-NN doğrulukta en iyi model değildir. Sıra: SVM 0,8383 ± 0,0475, lojistik regresyon 0,8379 ± 0,0452, Random Forest 0,8294 ± 0,0450, K-NN 0,8156 ± 0,0437 (`karsilastirma/ozet.md`). K-NN karşısındaki hiçbir fark Holm sonrası anlamlı değildir, doğrulukta en küçük Holm p değeri 0,774'tür. Dört ölçüt (doğruluk, dengeli doğruluk, duyarlılık, ROC AUC) birlikte alındığında en küçük Holm p değeri 0,748'dir (ölçüt başına 0,774 / 0,749 / 0,801 / 0,748). Yani fark gösterilemedi.
 2. K-NN çoğunluk tabanından anlamlı olarak iyidir: doğruluk farkı +0,2743, Holm p <0,001 (`karsilastirma/ozet.md`).
 3. Hiçbir model 0,80 duyarlılık hedefini tutturmadı. K-NN 0,7476 ± 0,0676, lojistik regresyon 0,7777 ± 0,0620, SVM 0,7669 ± 0,0686, Random Forest 0,7633 ± 0,0674. Eşik eğitim bölümünde seçilince de hedef tutmadı, en yakın Random Forest 0,7956 ± 0,0852 (`hata_analizi/ozet.md`). Bu K-NN'e özgü bir eksi değildir.
 4. K-Means sınıflandırıcı değil keşifsel bir araçtır. Küme-etiket tahmininde doğruluk 0,7061 ± 0,0596'dır. Taban 0,5413'ten anlamlı olarak iyi, K-NN'den anlamlı olarak düşüktür (Holm p 0,008). K=2 kümenin hastalık oranları 0,6894 ve 0,2807'dir, etiketle örtüşme ARI 0,1674'tür (`kmeans/ozet.md`). Bu bir bulgudur, eksiklik değildir.
@@ -33,9 +33,9 @@ K-Means seçildi çünkü etiketsiz bir yöntemdir ve hastaların kendiliğinden
 
 Küçük örneklemde de K-NN'in avantajı gösterilemedi. Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. Hiçbir fark Holm sonrası anlamlı değildir (`karsilastirma/ozet.md`).
 
-Hız avantajı gösterilemedi. İlk dış katmanda K-NN fit süresi 16,2 ms, tahmin süresi 7,01 ms, çoğunluk tabanı 16,0 ms ve 6,17 ms'dir. Süre farkı büyük ölçüde ön işlemedir (`karsilastirma/ozet.md`). K-NN ile K-Means'in fit süresi sırası iki ayrı ölçümde tutarlı değildir (K-Means 14,6 ms ve K-NN 16,2 ms, ayrı ölçümde K-Means 12,6 ms ve K-NN 7,9 ms, `kmeans/ozet.md`). K-Means tahmini iki ölçümde de daha kısadır (2,55 ms ve 1,22 ms). Hepsi milisaniye düzeyindedir, hız avantaj olarak iddia edilmez.
+Hız avantajı gösterilemedi. İlk dış katmanda K-NN fit süresi 16,3 ms, tahmin süresi 7,00 ms, çoğunluk tabanı 16,2 ms ve 6,17 ms'dir. Süre farkı büyük ölçüde ön işlemedir (`karsilastirma/ozet.md`). K-Means'in fit süresi iki ayrı ölçümde de K-NN'den uzundur, ama fark ölçümler arasında çok değişir (K-Means 20,2 ms ve K-NN 16,3 ms, `karsilastirma/ozet.md`. Ayrı ölçümde K-Means 38,5 ms ve K-NN 13,6 ms, `kmeans/ozet.md`). K-Means tahmini iki ölçümde de daha kısadır (2,57 ms ve 2,09 ms). Hepsi milisaniye düzeyindedir, hız avantaj olarak iddia edilmez.
 
-**Niteliksel avantajlar (ölçülmedi):** K-NN tahmini gerçek benzer hastalarla gösterilebilir. Örnek hastada K=17 komşunun 17'si Hastalık var (`karsilastirma/ozet.md`). Hata durumunda komşu tablosu nedeni gösterir: yanlış sınıflanan gözlemlerde karşı sınıftan komşu payı ortalama 0,72, doğru sınıflananlarda 0,14'tür (`hata_analizi/ozet.md`). Ancak bu bilgi tahmin anında hatayı önlemeye yetmez, aşağıya bakın. K-Means için niteliksel avantaj, merkezlerin okunabilirliğidir. Model boyutu sayıyla ölçüldü ve K-NN lehine çıkmadı (6292 değer, lojistik regresyon 26).
+**Niteliksel avantajlar (sayıyla kanıtlanmadı):** K-NN tahmini gerçek benzer hastalarla gösterilebilir. Örnek hastada K=17 komşunun 17'si Hastalık var (`karsilastirma/ozet.md`). Hata durumunda komşu tablosu nedeni gösterir. Bu ölçülen bir betimlemedir: yanlış sınıflanan gözlemlerde karşı sınıftan komşu payı ortalama 0,72, doğru sınıflananlarda 0,14 (`hata_analizi/ozet.md`). Bilginin varlığı ölçüldü, anlaşılırlığı ölçülmedi. Ancak bu bilgi tahmin anında hatayı önlemeye yetmez, aşağıya bakın. K-Means için niteliksel avantaj, merkezlerin okunabilirliğidir. Ölçülen tek kısım model boyutudur ve K-NN lehine çıkmadı (6292 değer, lojistik regresyon 26). Bu bir yorumlanabilirlik ölçüsü değildir.
 
 ### 3. Özellik sadeleştirme ve boyut laneti
 
@@ -47,7 +47,7 @@ Sonuç: **kazanç gösterilemedi.** K-NN'de en iyi fark +0,0119 (SelectKBest f_c
 
 Sadeleştirme kontrolü özeti (`sonuclar/sentez/sadelestirme_ozet_tablo.csv`, kaynak `knn/sadelestirme_tablo.csv` ve `kmeans/sadelestirme_tablo.csv`). K-NN satırları ayarsız tabana (k=5, one-hot) göredir, tabloda seçili satırlar vardır, tamamı csv'dedir.
 
-| Model | Yapılandırma | Doğruluk | Fark (tam sürüme göre) | Holm p |
+| Model | Yapılandırma | Doğruluk | Fark (referansa göre) | Holm p |
 |---|---|---|---|---|
 | K-NN (k=5, one-hot, ayarsız) | tam (25 sütun) | 0,8215 ± 0,0353 | referans | - |
 | K-NN (k=5, one-hot, ayarsız) | SelectKBest f_classif k=5 | 0,7977 ± 0,0563 | -0,0237 | 1,000 |
@@ -80,7 +80,7 @@ Ne soruyoruz: K-NN'in hangi artıları ve eksileri veriyle desteklenir?
 | Ölçeklemeye çok duyarlı | Ölçülen | Ölçeksiz doğruluk 0,6404, ölçekli 0,8215 (`knn/ozet.md`) | Ön işleme hattı bunu yönetir |
 | Hiperparametre seçimi kararsız | Ölçülen | 50 dış katmanda 35 farklı yapılandırma. Ayarın kazancı -0,0059, Holm p 1,000 (`karsilastirma/ozet.md`) | Izgara boyutuna bağlı, modeller arası karşılaştırılamaz |
 | Model tüm eğitim kayıtlarını saklar | Ölçülen (boyut) | 6292 değer, lojistik regresyon 26 (`karsilastirma/ozet.md`) | Tahmin maliyetinin veriyle büyümesi yapısaldır, bu çalışmada ölçülmedi |
-| Kalibrasyon sapması en küçük | Ölçülmüş ama test edilmemiş, fark gösterilemedi | En az 100 gözlemli aralıklarda en büyük sapma: K-NN 0,066, lojistik regresyon 0,131, Random Forest 0,189 (`hata_analizi/ozet.md`) | Sapmalar arasındaki fark sınanmadı. Sapma 0,05'i aştığı için olasılık yaklaşık skordur |
+| Kalibrasyon sapması en küçük | Ölçüldü, fark test edilmedi | En az 100 gözlemli aralıklarda en büyük sapma: K-NN 0,066, lojistik regresyon 0,131, Random Forest 0,189 (`hata_analizi/ozet.md`) | Sapmalar arasındaki fark sınanmadı. Sapma 0,05'i aştığı için olasılık yaklaşık skordur |
 | Güven hatayı kısmen ayırt eder | Ölçülen | Güven ile hata ayrımı AUC 0,750. Yanlışların 183'ü (559 içinde) güven >= 0,8 iken oluşur (`hata_analizi/ozet.md`) | Yüksek güvenli hatalar vardır |
 | Eşik ayarı duyarlılığı hedefe getirmedi | Ölçülen | K1 eşiğiyle duyarlılık 0,7792 ± 0,0836 (`hata_analizi/ozet.md`) | Diğer modeller de tutturamadı, Holm sonrası anlamlı fark yok |
 
@@ -97,8 +97,8 @@ Ne soruyoruz: K-Means neye yarar, neye yaramaz? K-Means etiketsiz bir keşif ara
 | Küme yapısı belirgin değil | Ölçülen | Silhouette 0,2374 (0,25 altı), noktaların 0,059'u yanlış kümeye yakın (`kmeans/ozet.md`) | K=2 en iyi iç ölçüt, ama ölçütler uyuşmuyor |
 | K baştan gerekir | Ölçülen | Silhouette ve Calinski-Harabasz K=2, Davies-Bouldin K=10, dirsek K=3 (`kmeans/ozet.md`) | K eğitim bölümünde seçilince doğruluk 0,7044 ± 0,0591 |
 | K=2 kararlı, K>=3 kararsız | Ölçülen | Bootstrap ARI K=2 0,8432 ± 0,0793, K=3 0,6519, K=4 0,6039 (`kmeans/ozet.md`) | K=2 için bile en düşük örnek 0,4829 |
-| Girdi seçimine duyarlı | Ölçülen | 25 sütunla ARI 0,3014, doğruluk 0,7796, silhouette 0,1753 (`kmeans/ozet.md`, `sadelestirme_tablo.csv`) | Öklid mesafesi ikili sütunlar için uygun değil. K-Modes denenmedi |
-| Hız | Ölçülen, avantaj sayılmaz | Tahmin 2,55 ms ve 1,22 ms (iki ölçüm), fit yönü iki ölçümde tutarsız (`karsilastirma/ozet.md`, `kmeans/ozet.md`) | Milisaniye düzeyi, önemsiz |
+| Girdi seçimine duyarlı | Ölçülen | 25 sütunla ARI 0,3014, doğruluk 0,7796, silhouette 0,1753 (`kmeans/ozet.md`, `kmeans/sadelestirme_tablo.csv`) | Öklid mesafesi ikili sütunlar için uygun değil. K-Modes denenmedi |
+| Hız | Ölçülen, avantaj sayılmaz | Tahmin 2,57 ms ve 2,09 ms (iki ölçüm), fit iki ölçümde de K-NN'den uzun ama fark çok değişken (`karsilastirma/ozet.md`, `kmeans/ozet.md`) | Milisaniye düzeyi, önemsiz |
 | Aykırı değere duyarlı | Bu veride gözlenmedi | En uç 10 satır çıkarılınca ARI 0,946 (`kmeans/ozet.md`) | Genel bilgidir, burada doğrulanmadı |
 | Duyarlılık hedefi | Ölçülen | 0,6587 ± 0,0878, 50 katmanın 1'inde hedef sağlandı (`karsilastirma/ozet.md`) | K-Means için doğruluk hedefi yoktur, hiçbir model duyarlılık hedefini tutturmadı |
 
@@ -147,7 +147,7 @@ Ne soruyoruz: Eşiği ayarlamak duyarlılık hedefini kurtarır mı, modeller ha
 
 Ne soruyoruz: Bu sonuçlara ne kadar güvenebiliriz?
 
-1. **Tek veri seti, n=303.** Yalnızca Cleveland kullanıldı. Katmanlar arası standart sapma 0,04-0,07'dir (`knn/ozet.md`). Her dış test bölümünde ortalama 27,8 Hastalık var hastası vardır, bu duyarlılığı tek hastanın yaklaşık 0,036'sına duyarlı yapar (`hata_analizi/ozet.md`).
+1. **Tek veri seti, n=303.** Yalnızca Cleveland kullanıldı. Katmanlar arası standart sapma 0,04-0,07'dir (`knn/ozet.md`). Her dış test bölümünde ortalama 27,8 Hastalık var hastası vardır. Bu nedenle tek bir hasta duyarlılığı yaklaşık 0,036 değiştirir (`hata_analizi/ozet.md`).
 2. **Test gücü düşük.** Eşleştirilmiş testin en küçük görülebilir farkı rakibe göre doğrulukta 0,0319 ile 0,0677 arasındadır. Gözlenen model farkları (0,0138-0,0227) bunun altındadır (`karsilastirma/eslestirilmis_test_tablo.csv`, `karsilastirma/ozet.md`). "Fark gösterilemedi" ifadesi "eşdeğer" anlamına gelmez. Küçük gerçek farklar kaçmış olabilir.
 3. **İyimser iç ölçüt seçimleri.** K-Means'te K=2 tüm veride, etiketsiz ölçütle seçildi (hafif iyimser, K eğitimde seçilen sürüm sızıntısızdır). Nihai yapılandırmalar tüm veride seçildi ve iyimserdir (K-NN 0,8370 doğruluk, tarafsız iç içe sonuç 0,8156, `knn/ozet.md`). Karşılaştırmada ızgara boyutları eşit değildir (lojistik regresyon 36, K-NN 160, SVM 60, Random Forest 64 yapılandırma, `karsilastirma/ozet.md`).
 4. **Dış doğrulama yapılmadı.** Cleveland ile eğitip Macaristan, İsviçre ya da VA verisinde test etmek isteğe bağlı bir işti ve bu çalışmada yapılmadı. Sonuçlar başka hasta topluluklarına genellenemez.

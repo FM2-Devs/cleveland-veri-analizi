@@ -2,8 +2,9 @@
 
 Her iframe govdesi seffaftir; renkleri ana belgedeki CSS degiskenlerinden
 canli okur. Sayilar 0'dan (ya da onceki degerden) sayarak artar, cubuklar
-buyuyerek cizilir. Onceki degerler localStorage'da tutulur, boylece model ya da
-olcut degisince cubuklar eski degerinden yeni degerine gider.
+buyuyerek cizilir. Onceki degerler (model cikti sayilari, hasta girdisi degil) sessionStorage'da
+tutulur ve sekme kapaninca silinir; boylece model ya da olcut degisince
+cubuklar eski degerinden yeni degerine gider.
 """
 import html as _html
 import json
@@ -52,7 +53,7 @@ TEMEL_JS = """
  }
  renk(); setInterval(renk,150);
  var AZ=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- var dep=null; try{dep=window.localStorage;}catch(e){}
+ var dep=null; try{dep=window.sessionStorage;}catch(e){}
  try{ if(dep && dep.getItem('vm:sayfa')!==SAYFA){
    Object.keys(dep).filter(function(k){return k.indexOf('vm:')===0;}).forEach(function(k){dep.removeItem(k);});
    dep.setItem('vm:sayfa',SAYFA);} }catch(e){}

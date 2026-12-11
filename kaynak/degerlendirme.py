@@ -51,6 +51,7 @@ def capraz_dogrulama_katmanlari(tohum=TOHUM, tekrar=CV_TEKRAR, kat=CV_KAT):
 
 
 def _bolge(a, b):
+    """a / b; payda sifirsa 0.0 (tanimsiz oranlar icin guvenli bolme)."""
     return a / b if b > 0 else 0.0
 
 
@@ -95,6 +96,7 @@ def _skor_al(model, X):
 
 
 def _satir(tekrar, kat, m):
+    """Tek katman metriklerini (karisiklik matrisi acilarak) tablo satirina cevirir."""
     k = m.pop("karisiklik")
     satir = {"tekrar": tekrar, "kat": kat, **m,
              "tn": int(k[0, 0]), "fp": int(k[0, 1]),
@@ -103,6 +105,7 @@ def _satir(tekrar, kat, m):
 
 
 def _ozet(tablo):
+    """Katman tablosundan metrik basina ortalama ve std (ddof=1) dondurur."""
     sutunlar = [s for s in METRIK_ADLARI if s in tablo.columns]
     return pd.DataFrame({"ortalama": tablo[sutunlar].mean(),
                          "std": tablo[sutunlar].std(ddof=1)})
@@ -114,6 +117,8 @@ def capraz_dogrula(model, X, y, katmanlar=None, tahminleri_sakla=False):
     model: sklearn Pipeline (on isleme + siniflandirici). Her katmanda clone
     edilir, yalnizca egitim bolumunde fit edilir.
     katmanlar: None ise capraz_dogrulama_katmanlari() (5x10, tohum 42).
+    Verilirse yalnizca `Repeated*` boluculer (RepeatedStratifiedKFold gibi,
+    `cvargs["n_splits"]` olan) desteklenir; duz StratifiedKFold AttributeError verir.
     Doner: (tablo, ozet). tablo: katman basina bir satir (tekrar, kat,
     metrikler, tn/fp/fn/tp). ozet: metrik basina ortalama ve std.
     tahminleri_sakla=True ise ucuncu eleman da doner: katman basina sozluk
@@ -145,7 +150,8 @@ def ic_ice_capraz_dogrula(model, parametre_izgarasi, X, y, katmanlar=None,
                           ic_kat=IC_KAT, n_is=1):
     """Ic ice capraz dogrulama (dis: degerlendirme, ic: GridSearchCV).
 
-    Dis dongu `katmanlar` (varsayilan 5x10); her dis egitim bolumunde
+    Dis dongu `katmanlar` (varsayilan 5x10; verilirse yalnizca `Repeated*`
+    boluculer, duz StratifiedKFold desteklenmez); her dis egitim bolumunde
     GridSearchCV (StratifiedKFold(ic_kat, shuffle, tohum), refit) ile
     hiperparametre secilir, secilen model dis test bolumunde olculur. Dis test
     bolumu secimde hic kullanilmaz.
