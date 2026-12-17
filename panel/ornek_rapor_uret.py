@@ -26,7 +26,6 @@ import pdf_oku as po  # noqa: E402
 from kaynak.veri import OZELLIKLER  # noqa: E402
 
 CIKTI = PANEL / "ornek_raporlar"
-NAN = float("nan")
 YAZI_ADAYLARI = [
     ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     ("/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"),

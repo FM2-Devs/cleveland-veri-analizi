@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.decomposition import PCA
 
-import bilesenler as b
+import tema
 from kaynak.degerlendirme import TOHUM
 from kaynak.modeller import en_iyi_model
 from kaynak.veri import KATEGORIK, OZELLIKLER, SAYISAL, yukle_veri
@@ -104,7 +104,7 @@ def lr_etkileri(Xq):
     sutunlari orijinal ozellik adina gore toplanir. Dogruluk:
     sum(etki) + taban = karar degeri (log-oran).
     """
-    from kaynak.onisleme import ozellik_adlari
+    from kaynak.veri import ozellik_adlari
     lr = model_getir("lr")
     m = lr.named_steps["model"]
     zq = lr[:-1].transform(Xq)[0]
@@ -130,7 +130,7 @@ def rf_oylari(Xq):
 @st.cache_data
 def rf_onemleri():
     """Genel ozellik onemi (tum model icin), orijinal ozellik adina toplanmis."""
-    from kaynak.onisleme import ozellik_adlari
+    from kaynak.veri import ozellik_adlari
     rf = model_getir("rf")
     onem = {}
     for ad, k in zip(ozellik_adlari(rf), rf.named_steps["model"].feature_importances_):
@@ -155,4 +155,4 @@ def guvenilirlik(model_adi):
     d = csv("karsilastirma/karsilastirma_tablo.csv").set_index("model").loc[model_adi]
     ort, std = float(d["dogruluk_ort"]), float(d["dogruluk_std"])
     return {"ort": ort, "std": std, "n_katman": int(d["n_katman"]), "tekrar": int(d["tekrar"]),
-            "sayi": b.yuzde(ort), "aralik_ek": b.aralik_ek(ort, std), "aralik": b.aralik(ort, std)}
+            "sayi": tema.yuzde(ort), "aralik_ek": tema.aralik_ek(ort, std), "aralik": tema.aralik(ort, std)}
