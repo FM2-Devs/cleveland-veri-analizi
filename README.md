@@ -6,7 +6,7 @@ UCI Heart Disease veri setinin Cleveland alt kümesi (303 kayıt, 13 özellik ve
 
 ## Kurulum
 
-Python 3.12 gereklidir.
+Python 3.12 gereklidir. `requirements.txt` içindeki sürümler `==` ile sabittir; sonuçlar bu sürümlerle üretildi (sonucu etkileyebilecek dolaylı bağımlılıklar `joblib` ve `threadpoolctl` dahil).
 
 ```bash
 python3.12 -m venv .venv
@@ -17,10 +17,18 @@ pip install -r requirements.txt
 ## Veriyi indirme
 
 ```bash
-python kaynak/veri_indir.py
+python -m kaynak.veri
 ```
 
 Ham veri `veri/ham/` altına indirilir ve doğrulanır (303 satır, 14 sütun). Dosyalar varsa indirme atlanır.
+
+## Sentez tablolarını üretme
+
+```bash
+python -m kaynak.degerlendirme
+```
+
+`sonuclar/sentez/` altındaki özet tabloları (`ozet_tablo.csv`, `sadelestirme_ozet_tablo.csv`) mevcut sonuç CSV dosyalarından yeniden üretir; yeni istatistik hesaplamaz.
 
 ## Testler
 
@@ -54,17 +62,20 @@ Betik Türkçe karakterler için sistemde DejaVu Sans yazı tipi arar, bulamazsa
 veri/ham/        Ham Cleveland verisi ve açıklama dosyası
 veri/islenmis/   İşlenmiş veri
 defterler/       Jupyter defterleri
-kaynak/          Python modülleri (veri_indir.py, knn.py, kmeans.py, modeller.py, hata_analizi.py vb.)
+kaynak/          Python modülleri
+  veri.py          indirme ve doğrulama, yükleme, sızıntısız ön işleme hatları
+  knn.py           K-NN hattı
+  kmeans.py        K-Means hattı ve küme -> etiket sınıflandırıcı
+  modeller.py      lojistik regresyon, SVM, Random Forest, çoğunluk tabanı, ızgaralar
+  degerlendirme.py çapraz doğrulama, metrikler, istatistiksel test, eşik ve hata analizi, sentez tabloları
 panel/           Streamlit paneli
-  app.py           giriş noktası, tema ve uyarı bandı
-  sayfalar/        tahmin ve en yakın komşular sayfası
-  bilesenler.py    animasyonlu HTML/SVG grafik bileşenleri
-  tema.py          açık ve koyu tema, ortak CSS
+  app.py           giriş noktası, tema/uyarı bandı ve tahmin ile en yakın komşular sayfası
+  tema.py          açık ve koyu tema, ortak CSS, animasyonlu HTML/SVG grafik bileşenleri
   veriler.py       veri, modeller ve CV tablosu okuma (önbellekli)
   pdf_oku.py       PDF rapor okuma ve doğrulama (yalnızca kendi şablonumuz)
   ornek_rapor_uret.py  sentetik örnek raporları üretir
   ornek_raporlar/  altı örnek rapor PDF'i ve ANAHTAR.md
-sonuclar/        Tablolar ve şekiller (sentez/: artı/eksi sentez notu ve özet tablolar, kaynak/sentez_tablo.py ile üretilir)
+sonuclar/        Tablolar ve şekiller (sentez/: artı/eksi sentez notu ve özet tablolar, `python -m kaynak.degerlendirme` ile üretilir)
 testler/         pytest testleri
 ```
 
