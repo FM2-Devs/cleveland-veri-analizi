@@ -1,4 +1,9 @@
-"""kaynak.degerlendirme testleri: metrik dogrulugu, tekrarlanabilirlik, sizinti."""
+"""kaynak.degerlendirme testleri: CV ve metrikler, istatistiksel test, esik/hata analizi, sentez tablolari."""
+import csv
+import io
+import re
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -12,9 +17,15 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 
 from kaynak import degerlendirme as dg
-from kaynak.onisleme import onisleme_hatti
-from kaynak.veri import yukle_veri
+from kaynak import veri
+from kaynak.knn import knn_hatti
+from kaynak.modeller import lr_hatti, taban_hatti
+from kaynak.veri import onisleme_hatti, yukle_veri
 
+KOK = Path(__file__).resolve().parent.parent
+
+
+# ---- CV ve metrikler, istatistiksel test -------------------------------
 
 def knn_model():
     return Pipeline([("on", onisleme_hatti()),
@@ -145,19 +156,6 @@ def test_egitim_test_ayrik_fit_yalnizca_egitimde():
         assert len(egitim | test) == 303
 
 
-def test_pipeline_icinde_onisleme_egitimden_ogrenir():
-    """Ilk katmanda Pipeline'in ogrendigi ortalama, yalnizca egitim satirlarindan gelir."""
-    from sklearn.base import clone
-    X, y = yukle_veri()
-    katman = dg.capraz_dogrulama_katmanlari()
-    egitim, test = next(iter(katman.split(X, y)))
-    m = clone(knn_model()).fit(X.iloc[egitim], y.iloc[egitim])
-    ort = m["on"].named_transformers_["sayisal"]["olcek"].mean_
-    med = X.iloc[egitim][["age", "trestbps", "chol", "thalach", "oldpeak"]].median()
-    dolu = X.iloc[egitim][med.index].fillna(med)
-    assert np.allclose(ort, dolu.mean().values)
-
-
 def test_t_testi_elle():
     a = np.array([0.80, 0.82, 0.78, 0.85, 0.81, 0.79])
     b = np.array([0.78, 0.80, 0.79, 0.80, 0.77, 0.78])
@@ -220,3 +218,431 @@ def test_ic_ice_secim_dis_test_bolumune_bakmaz():
     _, _, sec_b = dg.ic_ice_capraz_dogrula(knn_model(), izgara, X, y_bozuk, katmanlar=Sabit())
     assert sec[0]["parametreler"] == sec_b[0]["parametreler"]
     assert sec[0]["ic_skor"] == sec_b[0]["ic_skor"]
+
+
+# ---- Dis katman eslesmesi ----------------------------------------------
+
+def _kucuk_cv():
+    return RepeatedStratifiedKFold(n_splits=3, n_repeats=1, random_state=dg.TOHUM)
+
+
+def _tablo(model, X, y):
+    t, _ = dg.capraz_dogrula(model, X, y, katmanlar=_kucuk_cv())
+    return t
+
+
+def test_dis_katman_eslesmesi_dogrulayici(xy):
+    X, y = xy
+    a = _tablo(lr_hatti(), X, y)
+    b = _tablo(taban_hatti(), X, y)
+    n = dg.dis_katman_eslesmesi_dogrula({"a": a, "b": b}, katman_sayisi=3)
+    assert n == pytest.approx(len(X) / 3, abs=1.0)
+    # satir sayisi uyumsuz
+    with pytest.raises(ValueError):
+        dg.dis_katman_eslesmesi_dogrula({"a": a, "b": b.iloc[:2]},
+                                     katman_sayisi=3)
+    # tekrar/kat sirasi uyumsuz
+    karisik = b.iloc[::-1].reset_index(drop=True)
+    with pytest.raises(ValueError):
+        dg.dis_katman_eslesmesi_dogrula({"a": a, "b": karisik}, katman_sayisi=3)
+    # kat etiketi uyumsuz
+    kat = b.copy()
+    kat.loc[0, "kat"] = 2
+    with pytest.raises(ValueError):
+        dg.dis_katman_eslesmesi_dogrula({"a": a, "b": kat}, katman_sayisi=3)
+    # test boyutu uyumsuz
+    boyut = b.copy()
+    boyut.loc[1, "tn"] += 1
+    with pytest.raises(ValueError):
+        dg.dis_katman_eslesmesi_dogrula({"a": a, "b": boyut}, katman_sayisi=3)
+    # gercek pozitif sayisi uyumsuz (boyut ayni)
+    poz = b.copy()
+    poz.loc[1, "tn"] += 1
+    poz.loc[1, "tp"] -= 1
+    with pytest.raises(ValueError):
+        dg.dis_katman_eslesmesi_dogrula({"a": a, "b": poz}, katman_sayisi=3)
+
+
+def test_hazir_knn_kmeans_tablolari_ayni_dis_katmanlarda():
+    kok = veri.KOK / "sonuclar"
+    adlar = {"knn": kok / "knn" / "ic_ice_tablo.csv",
+             "kmeans": kok / "kmeans" / "ic_ice_tablo.csv",
+             "kmeans_egitim": kok / "kmeans" / "ic_ice_tablo_k_egitimde.csv"}
+    if not all(p.exists() for p in adlar.values()):
+        pytest.skip("hazir sonuc tablolari yok")
+    tablolar = {k: pd.read_csv(p) for k, p in adlar.items()}
+    n = dg.dis_katman_eslesmesi_dogrula(tablolar)
+    assert 60 < n < 61
+    # katman uretecinden bagimsiz dogrulama
+    X, y = veri.yukle_veri()
+    boyutlar = [len(te) for _, te in
+                dg.capraz_dogrulama_katmanlari().split(X, y)]
+    for t in tablolar.values():
+        assert list(t[["tn", "fp", "fn", "tp"]].sum(axis=1)) == boyutlar
+
+
+# ---- Esik ve hata analizi ----------------------------------------------
+
+SKOR = [0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]
+ETIKET = [0, 0, 1, 0, 0, 1, 1, 1]
+
+
+@pytest.fixture(scope="module")
+def xy():
+    return veri.yukle_veri()
+
+
+@pytest.fixture(scope="module")
+def knn_sonuc(xy):
+    X, y = xy
+    return dg.dis_katman_esik_tahmini("knn", X, y, n_is=4)
+
+
+# ---- esik secici: elle hesaplanmis ----------------------------------------
+def test_esik_egrisi_elle():
+    esik, duy, ozg, fn, fp = dg.esik_egrisi(SKOR, ETIKET)
+    assert list(esik) == SKOR
+    # P=4 (0,3 0,7 0,8 0,9), N=4 (0,1 0,2 0,4 0,6)
+    assert np.allclose(duy, [1, 1, 1, .75, .75, .75, .5, .25])
+    assert np.allclose(ozg, [0, .25, .5, .5, .75, 1, 1, 1])
+    assert list(fn) == [0, 0, 0, 1, 1, 1, 2, 3]
+    assert list(fp) == [4, 3, 2, 2, 1, 0, 0, 0]
+
+
+def test_k1_k2_elle():
+    assert dg.esik_sec(SKOR, ETIKET, "k1") == 0.3          # sens >= 0,80 -> yalniz 1,0
+    assert dg.esik_sec(SKOR, ETIKET, "k1", hedef=0.75) == 0.7
+    assert dg.esik_sec(SKOR, ETIKET, "k1", hedef=0.5) == 0.8
+    assert dg.esik_sec(SKOR, ETIKET, "k2") == 0.7          # J = 0,75 en buyuk
+    assert dg.HEDEF_DUYARLILIK == 0.80
+
+
+def test_maliyet_kurallari_elle():
+    # c1: 0,7 -> maliyet 1 (en az); c2: 0,7 ve 0,3 esit (2), en yuksek esik: 0,7;
+    # c5: 0,3 -> 2, 0,7 -> 5
+    assert dg.esik_sec(SKOR, ETIKET, "c1") == 0.7
+    assert dg.esik_sec(SKOR, ETIKET, "c2") == 0.7
+    assert dg.esik_sec(SKOR, ETIKET, "c5") == 0.3
+
+
+def test_hedef_hic_saglanmiyorsa_en_dusuk_esik():
+    assert dg.esik_sec(SKOR, ETIKET, "k1", hedef=1.01) == 0.1
+
+
+def test_tek_sinif_hata_verir():
+    with pytest.raises(ValueError):
+        dg.esik_sec([0.1, 0.2, 0.3], [0, 0, 0], "k1")
+    with pytest.raises(ValueError):
+        dg.esik_sec([0.1, 0.2, 0.3], [1, 1, 1], "k2")
+
+
+def test_gecersiz_girdiler():
+    with pytest.raises(ValueError):
+        dg.esik_sec([0.1, 0.2], [0, 1, 1], "k1")
+    with pytest.raises(ValueError):
+        dg.esik_sec([0.1, np.nan], [0, 1], "k1")
+    with pytest.raises(ValueError):
+        dg.esik_sec(SKOR, ETIKET, "k9")
+
+
+def test_tum_skorlar_esit():
+    # tek aday esik: herkes pozitif tahmin edilir
+    for kural in dg.KURALLAR:
+        assert dg.esik_sec([0.4] * 6, [0, 1, 0, 1, 1, 0], kural) == 0.4
+
+
+def test_knn_kaba_skorlar():
+    # K=5 benzeri 1/K katlari: yalnizca 6 olasi deger
+    skor = [0.0, 0.2, 0.2, 0.4, 0.4, 0.6, 0.6, 0.8, 0.8, 1.0, 1.0, 0.6]
+    y = [0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1]
+    esik, duy, ozg, fn, fp = dg.esik_egrisi(skor, y)
+    assert len(esik) == 6
+    # pozitifler (7): 0,4 0,6 0,6 0,8 0,8 1,0 1,0 ; esik 0,6 -> tp 6 = 0,857
+    assert dg.esik_sec(skor, y, "k1") == 0.6
+    assert duy[list(esik).index(0.6)] == pytest.approx(6 / 7)
+    # kaba skorda duyarlilik hedefin cok ustunde kalabilir (0,857 > 0,80)
+    assert dg.esik_sec(skor, y, "k1") == dg.esik_sec(skor, y, "k1", hedef=0.857)
+
+
+def test_kural_siralama_degismezligi():
+    # esik secimi skorun artan donusumuyle ayni tahminleri verir
+    skor = np.array(SKOR)
+    for kural in ["k1", "k2", "c2"]:
+        e1 = dg.esik_sec(skor, ETIKET, kural)
+        e2 = dg.esik_sec(3 * skor + 5, ETIKET, kural)
+        assert np.array_equal(skor >= e1, (3 * skor + 5) >= e2)
+
+
+# ---- dis katman eslesmesi ve varsayilanin yeniden uretilmesi ---------------
+def test_dis_katman_eslesmesi_knn(knn_sonuc):
+    ref = pd.read_csv(veri.KOK / "sonuclar" / "knn" / "ic_ice_tablo.csv")
+    k1 = dg.esik_tablosu(knn_sonuc, "k1")
+    k2 = dg.esik_tablosu(knn_sonuc, "k2")
+    vs = dg.esik_tablosu(knn_sonuc, "varsayilan")
+    assert list(k1.columns[:2]) == ["tekrar", "kat"] and len(k1) == 50
+    n_test = dg.dis_katman_eslesmesi_dogrula({"ref": ref, "k1": k1, "k2": k2, "vs": vs})
+    assert n_test == pytest.approx(303 / 5, abs=0.5)
+    # ayni parametrelerle varsayilan tahmin, hazir tabloyu birebir yeniden uretir
+    assert (vs[["tn", "fp", "fn", "tp"]].values
+            == ref[["tn", "fp", "fn", "tp"]].values).all()
+    # test indeksleri capraz dogrulama katmanlariyla ayni
+    X, y = veri.yukle_veri()
+    for s, (_, test) in zip(knn_sonuc, dg.capraz_dogrulama_katmanlari().split(X, y)):
+        assert np.array_equal(s["test_indeks"], test)
+
+
+def test_her_hasta_on_kez_test_bolumune_duser(knn_sonuc, xy):
+    X, y = xy
+    uzun = dg.uzun_tahmin_tablosu(knn_sonuc, "knn")
+    assert (uzun.groupby("indeks").size() == 10).all()
+    assert uzun.groupby("indeks")["y"].nunique().max() == 1
+    hata = dg.hasta_hata_tablosu(uzun, X, y)
+    assert len(hata) == 303
+    assert np.allclose(hata["hata_knn"] * 10, np.round(hata["hata_knn"] * 10))
+    assert hata["hata_knn"].between(0, 1).all()
+
+
+def test_tohum_sabit_ayni_cagri_ayni_sonuc(xy):
+    X, y = xy
+    kat = dg.capraz_dogrulama_katmanlari()
+    e, t = next(iter(kat.split(X, y)))
+    m = knn_hatti(k=7, metrik="manhattan")
+    a = dg.katman_isle(m, X, y, e, t)
+    b = dg.katman_isle(m, X, y, e, t)
+    assert a["esikler"] == b["esikler"]
+    assert np.array_equal(a["oof_skor"], b["oof_skor"])
+    assert np.array_equal(a["skor"], b["skor"])
+    assert dg.TOHUM == 42 and dg.IC_KAT == 5
+
+
+# ---- sizinti testleri (kendini dogrulamayan degil: mutasyonla sinandi) ------
+def _bozulmus(X, y, indeks, seed=0):
+    """Verilen satirlarin ozelliklerini ve etiketlerini bozar."""
+    rng = np.random.RandomState(seed)
+    Xb, yb = X.copy(), np.asarray(y).copy()
+    Xb.iloc[indeks, :] = X.iloc[rng.permutation(len(X))[:len(indeks)]].values
+    yb[indeks] = 1 - yb[indeks]
+    Xb.iloc[indeks, Xb.columns.get_loc("age")] = 999.0
+    return Xb, yb
+
+
+@pytest.mark.parametrize("ad, model", [
+    ("lr", lr_hatti(alpha=1.0)),
+    ("knn", knn_hatti(k=9, metrik="manhattan")),
+])
+def test_dis_test_bozulunca_esik_ve_model_degismez(xy, ad, model):
+    X, y = xy
+    y = np.asarray(y)
+    e, t = next(iter(dg.capraz_dogrulama_katmanlari().split(X, y)))
+    ref = dg.katman_isle(model, X, y, e, t)
+    Xb, yb = _bozulmus(X, y, t)
+    bozuk = dg.katman_isle(model, Xb, yb, e, t)
+    assert bozuk["esikler"] == ref["esikler"]
+    assert np.array_equal(bozuk["oof_skor"], ref["oof_skor"])
+    # bozuk test satirlari tahmini degistirir (test bos degil)
+    assert not np.array_equal(bozuk["skor"], ref["skor"])
+
+
+@pytest.mark.parametrize("model", [lr_hatti(alpha=1.0),
+                                   knn_hatti(k=9, metrik="manhattan")])
+def test_egitim_bozulunca_esik_ve_model_degisir(xy, model):
+    X, y = xy
+    y = np.asarray(y)
+    e, t = next(iter(dg.capraz_dogrulama_katmanlari().split(X, y)))
+    ref = dg.katman_isle(model, X, y, e, t)
+    Xb, yb = _bozulmus(X, y, e[:60])
+    bozuk = dg.katman_isle(model, Xb, yb, e, t)
+    assert not np.array_equal(bozuk["oof_skor"], ref["oof_skor"])
+    assert bozuk["esikler"] != ref["esikler"]
+    assert not np.array_equal(bozuk["skor"], ref["skor"])
+
+
+def test_dis_test_etiketi_yalnizca_gercek_etiket_olarak_doner(xy):
+    # y_gercek dis test etiketidir, esik seciminde kullanilmaz; yalnizca raporlanir
+    X, y = xy
+    y = np.asarray(y)
+    e, t = next(iter(dg.capraz_dogrulama_katmanlari().split(X, y)))
+    m = knn_hatti(k=9, metrik="manhattan")
+    ref = dg.katman_isle(m, X, y, e, t)
+    yb = y.copy()
+    yb[t] = 1 - yb[t]
+    bozuk = dg.katman_isle(m, X, yb, e, t)
+    assert np.array_equal(bozuk["y_gercek"], 1 - ref["y_gercek"])
+    assert bozuk["esikler"] == ref["esikler"]
+    assert np.array_equal(bozuk["skor"], ref["skor"])
+
+
+# ---- hasta hata tablosu ve ortusme: elle ----------------------------------
+def _kucuk_uzun():
+    # 4 hasta, 2 tekrar, iki model; y = [1, 1, 0, 0]
+    satir = []
+    # model a: hasta0 iki kez yanlis, hasta1 bir kez, hasta2 dogru, hasta3 iki kez yanlis
+    tah_a = {0: [0, 0], 1: [0, 1], 2: [0, 0], 3: [1, 1]}
+    tah_b = {0: [0, 0], 1: [1, 1], 2: [1, 0], 3: [0, 0]}
+    yy = {0: 1, 1: 1, 2: 0, 3: 0}
+    for m, tah in (("a", tah_a), ("b", tah_b)):
+        for i in range(4):
+            for r in range(2):
+                satir.append({"model": m, "tekrar": r, "kat": 0, "indeks": i,
+                              "y": yy[i], "skor": 0.0,
+                              "tahmin_varsayilan": tah[i][r],
+                              "tahmin_k1": 1})
+    return pd.DataFrame(satir)
+
+
+def test_hasta_hata_tablosu_ve_ortusme_elle():
+    X = pd.DataFrame(np.zeros((4, 13)), columns=veri.OZELLIKLER)
+    y = np.array([1, 1, 0, 0])
+    h = dg.hasta_hata_tablosu(_kucuk_uzun(), X, y, tekrar_sayisi=2)
+    assert list(h["hata_a"]) == [1.0, 0.5, 0.0, 1.0]
+    assert list(h["hata_b"]) == [1.0, 0.0, 0.5, 0.0]
+    assert list(h["k1_hata_a"]) == [0.0, 0.0, 1.0, 1.0]
+    o = dg.hata_ortusmesi(h, ["a", "b"], esik=0.5).iloc[0]
+    # a: {0,1,3}, b: {0,2}; ortak {0}; birlesim {0,1,2,3}
+    assert (o.n_a, o.n_b, o.ortak) == (3, 2, 1)
+    assert o.jaccard == pytest.approx(1 / 4)
+    assert o.ortak_pay_kucuk == pytest.approx(1 / 2)
+    with pytest.raises(ValueError):
+        dg.hasta_hata_tablosu(_kucuk_uzun(), X, y, tekrar_sayisi=3)
+
+
+# ---- Sentez tablolari ve ozet.md ---------------------------------------
+
+SENTEZ = KOK / "sonuclar" / "sentez"
+OZET = SENTEZ / "ozet.md"
+YASAK_KARAKTER = "·—–•…→←↑↓✓✔★"
+SUREC_IFADELERI = ["aj" + "an", "ür" + "etici", "den" + "etçi", "görev " + "kartı", "bulgu " + "numarası", "/ho" + "me/", "Cla" + "ude"]
+BUYUK_HARFLI = ["GE" + "ÇER", "GE" + "ÇMEZ"]
+
+
+def _oku_csv(yol):
+    with open(yol, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _csv_metni(satirlar):
+    tampon = io.StringIO()
+    w = csv.DictWriter(tampon, fieldnames=list(satirlar[0]), lineterminator="\n")
+    w.writeheader()
+    w.writerows(satirlar)
+    return tampon.getvalue()
+
+
+def _tablo_satirlari(metin, baslik_parcasi):
+    """Ilk hucresi baslik_parcasi'ni iceren ilk tablonun veri satirlari (hucre listesi)."""
+    satirlar, ictedir = [], False
+    for s in metin.splitlines():
+        if s.startswith("|"):
+            hucreler = [h.strip() for h in s.strip().strip("|").split("|")]
+            if not ictedir and baslik_parcasi in s and not set(s) <= set("|-: "):
+                ictedir = True
+                continue
+            if ictedir and not set(s) <= set("|-: "):
+                satirlar.append(hucreler)
+        elif ictedir:
+            break
+    return satirlar
+
+
+@pytest.mark.parametrize("ad", ["ozet_tablo.csv", "sadelestirme_ozet_tablo.csv"])
+def test_betik_kayitli_csv_ile_ayni(ad):
+    uretilen = _csv_metni(dg.sentez_uret()[ad])
+    assert uretilen == (SENTEZ / ad).read_text(encoding="utf-8")
+
+
+def test_kaynak_mutlak_yol_icermez():
+    for yol in (KOK / "kaynak").glob("*.py"):
+        assert "/ho" + "me/" not in yol.read_text(encoding="utf-8"), yol.name
+
+
+def test_ozet_karsilastirma_tablosu_csv_ile_tutar():
+    metin = OZET.read_text(encoding="utf-8")
+    csv_satirlari = _oku_csv(SENTEZ / "ozet_tablo.csv")
+    ana = _tablo_satirlari(metin, "| Model | Doğruluk | Duyarlılık | ROC AUC |")
+    assert len(ana) == len(csv_satirlari) == 7
+    for h, c in zip(ana, csv_satirlari):
+        assert h == [c["model"], c["dogruluk"], c["duyarlilik"], c["roc_auc"]]
+
+
+def test_ozet_fark_tablosu_csv_ile_tutar():
+    metin = OZET.read_text(encoding="utf-8")
+    csv_satirlari = _oku_csv(SENTEZ / "ozet_tablo.csv")
+    fark = _tablo_satirlari(metin, "Doğruluk farkı (Holm p, sonuç)")
+    assert len(fark) == len(csv_satirlari)
+
+    def hucre(c, a):
+        if c[f"{a}_fark_knn"] == "referans":
+            return "referans"
+        return f"{c[a + '_fark_knn']} (Holm p {c[a + '_holm_p']}), {c[a + '_sonuc']}"
+
+    for h, c in zip(fark, csv_satirlari):
+        assert h == [c["model"], hucre(c, "dogruluk"), hucre(c, "duyarlilik"), hucre(c, "roc_auc")]
+
+
+def test_ozet_sadelestirme_tablosu_csv_satirlariyla_tutar():
+    metin = OZET.read_text(encoding="utf-8")
+    csv_satirlari = {(c["model"], c["yapilandirma"]): c for c in _oku_csv(SENTEZ / "sadelestirme_ozet_tablo.csv")}
+    satirlar = _tablo_satirlari(metin, "| Model | Yapılandırma | Doğruluk |")
+    assert len(satirlar) >= 8
+    for model, yap, dogruluk, fark, p in satirlar:
+        c = csv_satirlari[(model, yap)]
+        assert dogruluk == c["dogruluk"]
+        assert fark == c["dogruluk_fark_tam"]
+        assert p == (c["p_holm"] or "-")
+
+
+def test_csv_degerleri_kaynak_csv_ile_tutar():
+    """Tablodaki ortalamalar kaynak csv'deki sayinin 4 haneye yuvarlanmis halidir."""
+    import pandas as pd
+    kaynak = pd.read_csv(KOK / "sonuclar" / "karsilastirma" / "karsilastirma_tablo.csv").set_index("model")
+    for c in _oku_csv(SENTEZ / "ozet_tablo.csv"):
+        ort = float(c["dogruluk"].split(" ± ")[0].replace(",", "."))
+        assert abs(ort - kaynak.loc[c["model"], "dogruluk_ort"]) < 5e-5
+
+
+def test_ozet_yasak_karakter_ve_noktali_virgul_yok():
+    metin = OZET.read_text(encoding="utf-8")
+    assert not [ch for ch in YASAK_KARAKTER if ch in metin]
+    assert ";" not in metin
+
+
+def test_ozet_surec_ifadesi_ve_bulgu_numarasi_yok():
+    metin = OZET.read_text(encoding="utf-8")
+    govde = metin.lower().replace("doktor yerine geçmez", "")
+    for ifade in SUREC_IFADELERI:
+        assert ifade.lower() not in govde, ifade
+    for ifade in BUYUK_HARFLI:
+        assert re.search(rf"\b{ifade}\b", metin) is None, ifade
+    assert re.search(r"\bB-\d+", metin) is None
+
+
+def test_esdeger_yalnizca_olumsuz_baglamda():
+    metin = OZET.read_text(encoding="utf-8")
+    for satir in metin.splitlines():
+        for cumle in re.split(r"(?<=[.!?])\s+", satir):
+            if re.search(r"eşdeğer", cumle, flags=re.IGNORECASE):
+                assert re.search(r"değil|denmez|gelmez", cumle), cumle
+
+
+def test_ozet_zorunlu_icerik():
+    metin = OZET.read_text(encoding="utf-8")
+    for baslik in ["## Özet", "## Hocanın üç sorusuna cevap", "## K-NN artı/eksi tablosu", "## K-Means artı/eksi tablosu",
+                   "## Karşılaştırma özeti", "## Eşik ve hata analizinden çıkanlar", "## Sınırlamalar",
+                   "## Sonuç ve öneri", "## Panel ve sunum için devir notları"]:
+        assert baslik in metin, baslik
+    assert "Eğitim amaçlıdır, doktor yerine geçmez." in metin
+    assert "Panelde K-Means yoktur" in metin
+    assert "Bu K-NN'e özgü bir eksi değildir" in metin
+    # ilk sayfada: uc soru cevabi (Ozet'ten once degil, ama ilk 60 satirda)
+    assert metin.index("### 3. Özellik sadeleştirme") < len(metin) * 0.4
+
+
+def test_kesin_olumsuz_kaliplar_yok():
+    """Kesin hukum cumleleri (ozellikle K-NN avantaji ve sadelestirme) 'gosterilemedi' biciminde yazilir."""
+    metin = OZET.read_text(encoding="utf-8")
+    for kalip in ["avantajı yoktur", "Ölçülen sonuç: hayır", "gerekli değildir", "gerektirmiyor", "gerek yok",
+                  "Hız avantajı da ölçülemedi", "anlamlı kazanç yok", "avantajlı değildir"]:
+        assert kalip not in metin, kalip
+    assert "kazanç gösterilemedi" in metin
+    assert "Hız avantajı gösterilemedi" in metin
+    assert "Kalibrasyon sapması en küçük" in metin

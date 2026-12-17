@@ -8,11 +8,10 @@ from sklearn.pipeline import Pipeline
 
 from kaynak import veri
 from kaynak.degerlendirme import (TOHUM, capraz_dogrula,
-                                  capraz_dogrulama_katmanlari)
+                                  secilen_parametreleri_oku)
 from kaynak.modeller import (IZGARALAR, KODLAMALAR, SECILEN_PARAMETRELER,
-                             dis_katman_eslesmesi_dogrula, en_iyi_model,
-                             izgara_boyutu, lr_hatti, rf_hatti, svm_hatti,
-                             taban_hatti)
+                             en_iyi_model, izgara_boyutu, lr_hatti,
+                             model_kur, rf_hatti, svm_hatti, taban_hatti)
 
 HATLAR = {"taban": taban_hatti, "lr": lr_hatti, "svm": svm_hatti,
           "rf": rf_hatti}
@@ -236,56 +235,70 @@ def test_on_isleme_ve_model_yalniz_egitim_bolumunda_ogrenir(xy, ad):
     assert any(not np.array_equal(p, q) for p, q in zip(a, c))
 
 
-def _tablo(model, X, y):
-    t, _ = capraz_dogrula(model, X, y, katmanlar=_kucuk_cv())
-    return t
+# ---- model_kur: ic ice CV gunlugunden --------------------------------------
+def test_parametre_gunlugu_okunur_ve_model_kurulur():
+    for ad in ["lr", "svm", "rf", "knn"]:
+        g = secilen_parametreleri_oku(ad)
+        assert len(g) == 50
+        assert set(g) == {(t, k) for t in range(10) for k in range(5)}
+        for p in g.values():
+            m = model_kur(ad, p)
+            assert [a for a, _ in m.steps][0] == "on"
+    # bilinen satirlar
+    assert secilen_parametreleri_oku("svm")[(0, 0)]["kernel"] == "linear"
+    assert secilen_parametreleri_oku("svm")[(0, 0)]["gamma"] is None
+    m = model_kur("knn", secilen_parametreleri_oku("knn")[(0, 0)])
+    assert m["knn"].n_neighbors == 5 and m["knn"].metric == "manhattan"
+    # sinirsiz max_depth bos hucredir (None); sayisal olan tamsayi okunur
+    rf = secilen_parametreleri_oku("rf")
+    assert all(p["max_depth"] is None or isinstance(p["max_depth"], int)
+               for p in rf.values())
+    assert rf[(0, 0)]["max_depth"] == 2
+    assert model_kur("rf", {**rf[(0, 0)], "max_depth": None})["model"].max_depth is None
 
 
-def test_dis_katman_eslesmesi_dogrulayici(xy):
-    X, y = xy
-    a = _tablo(lr_hatti(), X, y)
-    b = _tablo(taban_hatti(), X, y)
-    n = dis_katman_eslesmesi_dogrula({"a": a, "b": b}, katman_sayisi=3)
-    assert n == pytest.approx(len(X) / 3, abs=1.0)
-    # satir sayisi uyumsuz
-    with pytest.raises(ValueError):
-        dis_katman_eslesmesi_dogrula({"a": a, "b": b.iloc[:2]},
-                                     katman_sayisi=3)
-    # tekrar/kat sirasi uyumsuz
-    karisik = b.iloc[::-1].reset_index(drop=True)
-    with pytest.raises(ValueError):
-        dis_katman_eslesmesi_dogrula({"a": a, "b": karisik}, katman_sayisi=3)
-    # kat etiketi uyumsuz
-    kat = b.copy()
-    kat.loc[0, "kat"] = 2
-    with pytest.raises(ValueError):
-        dis_katman_eslesmesi_dogrula({"a": a, "b": kat}, katman_sayisi=3)
-    # test boyutu uyumsuz
-    boyut = b.copy()
-    boyut.loc[1, "tn"] += 1
-    with pytest.raises(ValueError):
-        dis_katman_eslesmesi_dogrula({"a": a, "b": boyut}, katman_sayisi=3)
-    # gercek pozitif sayisi uyumsuz (boyut ayni)
-    poz = b.copy()
-    poz.loc[1, "tn"] += 1
-    poz.loc[1, "tp"] -= 1
-    with pytest.raises(ValueError):
-        dis_katman_eslesmesi_dogrula({"a": a, "b": poz}, katman_sayisi=3)
+# ---- acik varsayilanlar (scikit-learn 1.10.0 degerleriyle ayni, sabit) -------
+def _kontrol(nesne, beklenen):
+    p = nesne.get_params()
+    for ad, deger in beklenen.items():
+        assert p[ad] == deger and type(p[ad]) is type(deger), (type(nesne).__name__, ad, p[ad])
 
 
-def test_hazir_knn_kmeans_tablolari_ayni_dis_katmanlarda():
-    kok = veri.KOK / "sonuclar"
-    adlar = {"knn": kok / "knn" / "ic_ice_tablo.csv",
-             "kmeans": kok / "kmeans" / "ic_ice_tablo.csv",
-             "kmeans_egitim": kok / "kmeans" / "ic_ice_tablo_k_egitimde.csv"}
-    if not all(p.exists() for p in adlar.values()):
-        pytest.skip("hazir sonuc tablolari yok")
-    tablolar = {k: pd.read_csv(p) for k, p in adlar.items()}
-    n = dis_katman_eslesmesi_dogrula(tablolar)
-    assert 60 < n < 61
-    # katman uretecinden bagimsiz dogrulama
-    X, y = veri.yukle_veri()
-    boyutlar = [len(te) for _, te in
-                capraz_dogrulama_katmanlari().split(X, y)]
-    for t in tablolar.values():
-        assert list(t[["tn", "fp", "fn", "tp"]].sum(axis=1)) == boyutlar
+def _kolonlar(hat):
+    """ColumnTransformer'in (fit edilmemis) alt hatlari: {ad: transformer}."""
+    return {ad: t for ad, t, _ in hat.transformers}
+
+
+def test_hatlarin_sonucu_etkileyen_varsayilanlari_acik_ve_sabit():
+    from kaynak.kmeans import _kmeans, kmeans_hatti, kume_tahmin_siniflandirici
+    from kaynak.knn import knn_hatti
+    from kaynak.veri import kmeans_icin_hat, onisleme_hatti
+    _kontrol(knn_hatti()["knn"], {"algorithm": "auto", "leaf_size": 30})
+    _kontrol(knn_hatti(sadelestirme=("pca", 3))["pca"], {"svd_solver": "auto", "whiten": False})
+    km = {"init": "k-means++", "max_iter": 300, "tol": 1e-4, "algorithm": "lloyd"}
+    _kontrol(kmeans_hatti()["kmeans"], {**km, "n_init": 20})
+    _kontrol(_kmeans(2, 20, 42), km)
+    _kontrol(kmeans_hatti(sadelestirme=("pca", 2))["pca"], {"svd_solver": "auto", "whiten": False})
+    assert kume_tahmin_siniflandirici()["kume"]._kumele(np.random.RandomState(0).randn(8, 2), 2).get_params()["init"] == "k-means++"
+    _kontrol(lr_hatti()["model"], {"tol": 1e-4, "class_weight": None, "solver": "saga",
+                                   "max_iter": 5000})
+    _kontrol(svm_hatti()["model"], {"tol": 1e-3, "class_weight": None})
+    _kontrol(rf_hatti()["model"], {"criterion": "gini", "bootstrap": True, "class_weight": None,
+                                   "n_estimators": 300})
+    for kodlama in KODLAMALAR:
+        kol = _kolonlar(onisleme_hatti(kodlama))
+        for ad, strateji in (("sayisal", "median"), ("ordinal", "most_frequent")):
+            doldur, olcek = kol[ad]["doldur"], kol[ad]["olcek"]
+            _kontrol(doldur, {"strategy": strateji})
+            assert np.isnan(doldur.missing_values)
+            _kontrol(olcek, {"with_mean": True, "with_std": True})
+    _kontrol(_kolonlar(onisleme_hatti("onehot"))["kategorik"]["kodla"],
+             {"categories": "auto", "drop": None, "handle_unknown": "ignore", "sparse_output": False})
+    _kontrol(_kolonlar(onisleme_hatti("ordinal"))["kategorik"]["kodla"],
+             {"categories": "auto", "handle_unknown": "use_encoded_value", "unknown_value": -1})
+    sayisal = _kolonlar(kmeans_icin_hat())["sayisal"]
+    _kontrol(sayisal["doldur"], {"strategy": "median"})
+    _kontrol(sayisal["olcek"], {"with_mean": True, "with_std": True})
+    # olcek istenmezse StandardScaler yoktur, doldurma vardir
+    olceksiz = _kolonlar(onisleme_hatti(olcekle=False))["sayisal"]
+    assert [a for a, _ in olceksiz.steps] == ["doldur"]
