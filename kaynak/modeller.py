@@ -30,7 +30,6 @@ yontem; kasitlidir). Bu secim yalnizca
 dagitim (panel) icindir; basari kestirimi degildir ve iyimserdir. Tarafsiz
 basari ic ice CV sonucundan okunur (sonuclar/karsilastirma/ozet.md).
 """
-import numpy as np
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -38,7 +37,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 
 from kaynak.degerlendirme import TOHUM
-from kaynak.onisleme import onisleme_hatti
+from kaynak.kmeans import (SECILEN_PARAMETRELER as KMEANS_SECILEN,
+                           kume_tahmin_siniflandirici)
+from kaynak.knn import en_iyi_knn_modeli, knn_hatti
+from kaynak.veri import onisleme_hatti
 
 KODLAMALAR = ["onehot", "ordinal"]
 RF_AGAC_SAYISI = 300
@@ -71,14 +73,15 @@ def lr_hatti(alpha=1.0, l1_ratio=0.0, kodlama="onehot"):
     return Pipeline([("on", onisleme_hatti(kodlama)),
                      ("model", LogisticRegression(
                          alpha=alpha, l1_ratio=l1_ratio, solver="saga",
-                         max_iter=5000, random_state=TOHUM))])
+                         max_iter=5000, tol=1e-4, class_weight=None,
+                         random_state=TOHUM))])
 
 
 def svm_hatti(c=1.0, kernel="rbf", gamma="scale", kodlama="onehot"):
     """SVM (fit edilmemis Pipeline); skor `decision_function` (olasilik yok)."""
     return Pipeline([("on", onisleme_hatti(kodlama)),
-                     ("model", SVC(C=c, kernel=kernel, gamma=gamma,
-                                   random_state=TOHUM))])
+                     ("model", SVC(C=c, kernel=kernel, gamma=gamma, tol=1e-3,
+                                   class_weight=None, random_state=TOHUM))])
 
 
 def rf_hatti(max_depth=None, min_samples_leaf=1, max_features="sqrt",
@@ -86,7 +89,8 @@ def rf_hatti(max_depth=None, min_samples_leaf=1, max_features="sqrt",
     """Random Forest (fit edilmemis Pipeline); sabit agac sayisi, tohum sabit."""
     return Pipeline([("on", onisleme_hatti(kodlama)),
                      ("model", RandomForestClassifier(
-                         n_estimators=n_estimators, max_depth=max_depth,
+                         n_estimators=n_estimators, criterion="gini",
+                         bootstrap=True, class_weight=None, max_depth=max_depth,
                          min_samples_leaf=min_samples_leaf,
                          max_features=max_features, random_state=TOHUM,
                          n_jobs=1))])
@@ -143,43 +147,40 @@ def en_iyi_model(ad):
     (kaynak.kmeans.kume_tahmin_siniflandirici, K secilen K-Means K'si).
     """
     if ad == "knn":
-        from kaynak.knn import en_iyi_knn_modeli
         return en_iyi_knn_modeli()
     if ad == "kmeans":
-        from kaynak.kmeans import (SECILEN_PARAMETRELER as KM,
-                                   kume_tahmin_siniflandirici)
-        return kume_tahmin_siniflandirici(k=KM["k"], n_init=KM["n_init"],
-                                          ozellikler=KM["ozellikler"])
+        return kume_tahmin_siniflandirici(
+            k=KMEANS_SECILEN["k"], n_init=KMEANS_SECILEN["n_init"],
+            ozellikler=KMEANS_SECILEN["ozellikler"])
     if ad not in _HATLAR:
         raise ValueError("ad taban, lr, svm, rf, knn veya kmeans olmali")
     return _HATLAR[ad](**SECILEN_PARAMETRELER[ad])
 
 
-def dis_katman_eslesmesi_dogrula(tablolar, katman_sayisi=50):
-    """Tablolarin ayni dis katmanlara ait oldugunu dogrular (assert benzeri).
+def model_kur(ad, parametreler):
+    """Ic ice CV gunlugunden okunan parametrelerle fit edilmemis Pipeline kurar.
 
-    tablolar: {ad: DataFrame}. Her tabloda `tekrar, kat` sutunlari tum
-    tablolarda birebir ayni sirada olmali; test boyutu (tn+fp+fn+tp) ve gercek
-    pozitif sayisi (fn+tp) her katmanda ayni olmali (ayni katmanlama). Uyumsuzlukta
-    ValueError verir. Doner: ortalama test boyutu (Nadeau-Bengio icin; egitim
-    boyutu = toplam kayit - test boyutu).
+    ad: "lr", "svm", "rf" ya da "knn". parametreler: gunluk satirindan
+    {parametre: deger}; bos hucre (None) atlanir (sinirsiz max_depth haric).
     """
-    adlar = list(tablolar)
-    ilk = tablolar[adlar[0]]
-    for ad in adlar:
-        t = tablolar[ad]
-        if len(t) != katman_sayisi:
-            raise ValueError(f"{ad}: {len(t)} satir, {katman_sayisi} bekleniyordu")
-        if not (np.array_equal(t["tekrar"].values, ilk["tekrar"].values)
-                and np.array_equal(t["kat"].values, ilk["kat"].values)):
-            raise ValueError(f"{ad}: tekrar/kat sutunlari {adlar[0]} ile eslesmiyor")
-        n_test = (t[["tn", "fp", "fn", "tp"]].sum(axis=1)).values
-        n_ref = (ilk[["tn", "fp", "fn", "tp"]].sum(axis=1)).values
-        if not np.array_equal(n_test, n_ref):
-            raise ValueError(f"{ad}: test boyutlari {adlar[0]} ile eslesmiyor")
-        poz = (t["fn"] + t["tp"]).values
-        poz_ref = (ilk["fn"] + ilk["tp"]).values
-        if not np.array_equal(poz, poz_ref):
-            raise ValueError(f"{ad}: gercek pozitif sayilari eslesmiyor")
-    n_test_ort = float(np.mean((ilk[["tn", "fp", "fn", "tp"]].sum(axis=1)).values))
-    return n_test_ort
+    p = {k: v for k, v in parametreler.items() if v is not None
+         or k == "max_depth"}
+    if ad == "lr":
+        return lr_hatti(alpha=float(p["alpha"]), l1_ratio=float(p["l1_ratio"]),
+                        kodlama=p["kodlama"])
+    if ad == "svm":
+        arg = {"c": float(p["C"]), "kernel": p["kernel"], "kodlama": p["kodlama"]}
+        if p.get("gamma") is not None:
+            arg["gamma"] = float(p["gamma"])
+        return svm_hatti(**arg)
+    if ad == "rf":
+        mf = p["max_features"]
+        mf = mf if mf == "sqrt" else float(mf)
+        md = p.get("max_depth")
+        return rf_hatti(max_depth=None if md is None else int(md),
+                        min_samples_leaf=int(p["min_samples_leaf"]),
+                        max_features=mf, kodlama=p["kodlama"])
+    if ad == "knn":
+        return knn_hatti(k=int(p["k"]), agirlik=p["agirlik"],
+                         metrik=p["metrik"], kodlama=p["kodlama"])
+    raise ValueError("ad lr, svm, rf veya knn olmali")

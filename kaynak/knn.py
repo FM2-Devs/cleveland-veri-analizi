@@ -23,18 +23,14 @@ kestirimi bundan degil, ic ice CV sonucundan (sonuclar/knn/ozet.md) okunur.
 """
 from functools import partial
 
-from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.feature_selection import (SelectKBest, f_classif,
                                        mutual_info_classif)
-from sklearn.impute import SimpleImputer
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
 
 from kaynak.degerlendirme import TOHUM
-from kaynak.onisleme import onisleme_hatti
-from kaynak.veri import KATEGORIK, ORDINAL, SAYISAL
+from kaynak.veri import onisleme_hatti
 
 # Nihai yapilandirma: tum veride tekrarli 5x10 CV ile dengeli dogruluga gore
 # secilen (ic ice CV sonucu performans kestirimi degildir; bkz. ozet.md).
@@ -44,26 +40,6 @@ SECILEN_PARAMETRELER = {
     "metrik": "manhattan",
     "kodlama": "onehot",
 }
-
-
-def _olceklemesiz_hat(kodlama):
-    """Doldurma var, StandardScaler yok (olcek etkisini gostermek icin)."""
-    if kodlama == "onehot":
-        kodlayici = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
-    elif kodlama == "ordinal":
-        kodlayici = OrdinalEncoder(handle_unknown="use_encoded_value",
-                                   unknown_value=-1)
-    else:
-        raise ValueError("kodlama 'onehot' veya 'ordinal' olmali")
-    sayisal = SimpleImputer(strategy="median")
-    ordinal = SimpleImputer(strategy="most_frequent")
-    kategorik = Pipeline([("doldur", SimpleImputer(strategy="most_frequent")),
-                          ("kodla", kodlayici)])
-    return ColumnTransformer(
-        [("sayisal", sayisal, SAYISAL),
-         ("ordinal", ordinal, ORDINAL),
-         ("kategorik", kategorik, KATEGORIK)],
-        verbose_feature_names_out=False)
 
 
 def knn_hatti(k=5, agirlik="uniform", metrik="euclidean", kodlama="onehot",
@@ -78,7 +54,7 @@ def knn_hatti(k=5, agirlik="uniform", metrik="euclidean", kodlama="onehot",
     bolumunde fit edilir.
     olceklemesiz: True ise olcekleme yapilmaz (doldurma ve kodlama vardir).
     """
-    on = _olceklemesiz_hat(kodlama) if olceklemesiz else onisleme_hatti(kodlama)
+    on = onisleme_hatti(kodlama, olcekle=not olceklemesiz)
     adimlar = [("on", on)]
     if sadelestirme is not None:
         tur = sadelestirme[0]
@@ -93,12 +69,14 @@ def knn_hatti(k=5, agirlik="uniform", metrik="euclidean", kodlama="onehot",
             adimlar.append(("sec", SelectKBest(islev, k=sadelestirme[1])))
         elif tur == "pca":
             adimlar.append(("pca", PCA(n_components=sadelestirme[1],
+                                       svd_solver="auto", whiten=False,
                                        random_state=TOHUM)))
         else:
             raise ValueError("sadelestirme None, ('secim', k) veya "
                              "('pca', n) olmali")
     adimlar.append(("knn", KNeighborsClassifier(
-        n_neighbors=k, weights=agirlik, metric=metrik)))
+        n_neighbors=k, weights=agirlik, metric=metrik,
+        algorithm="auto", leaf_size=30)))
     return Pipeline(adimlar)
 
 
