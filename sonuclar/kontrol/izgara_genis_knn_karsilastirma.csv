@@ -1,0 +1,10 @@
+aile,model,ortalama_fark,t,p_ham,p_holm,sonuc,ana_makale_etiketi
+"1 ana K-NN karşı ana LR, SVM, RF",LR,0.02234972677595629,1.1172619334135896,0.2693307161143909,0.7739494142791892,fark gösterilemedi,fark gösterilemedi
+"1 ana K-NN karşı ana LR, SVM, RF",SVM,0.02273770491803278,1.1444833545587538,0.25798313809306306,0.7739494142791892,fark gösterilemedi,fark gösterilemedi
+"1 ana K-NN karşı ana LR, SVM, RF",RF,0.013797814207650274,0.868359535365225,0.3894308145713645,0.7739494142791892,fark gösterilemedi,fark gösterilemedi
+"2 ana K-NN karşı genişletilmiş LR, SVM ve ana RF",LR,0.02234426229508197,1.1215423546911572,0.2675233339499535,0.555548125775275,fark gösterilemedi,fark gösterilemedi
+"2 ana K-NN karşı genişletilmiş LR, SVM ve ana RF",SVM,0.025721311475409826,1.3438625561478523,0.18518270859175834,0.555548125775275,fark gösterilemedi,fark gösterilemedi
+"2 ana K-NN karşı genişletilmiş LR, SVM ve ana RF",RF,0.013797814207650274,0.868359535365225,0.3894308145713645,0.555548125775275,fark gösterilemedi,fark gösterilemedi
+"3 genişletilmiş K-NN karşı genişletilmiş LR, SVM ve ana RF",LR,0.016754098360655736,0.9312174679916765,0.3563066574017947,0.875928234620251,fark gösterilemedi,fark gösterilemedi
+"3 genişletilmiş K-NN karşı genişletilmiş LR, SVM ve ana RF",SVM,0.020131147540983597,1.0652674710612995,0.29197607820675037,0.875928234620251,fark gösterilemedi,fark gösterilemedi
+"3 genişletilmiş K-NN karşı genişletilmiş LR, SVM ve ana RF",RF,0.008207650273224044,0.4969389313781413,0.6214545004090292,0.875928234620251,fark gösterilemedi,fark gösterilemedi

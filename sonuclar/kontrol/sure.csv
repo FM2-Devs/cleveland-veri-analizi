@@ -1,0 +1,14 @@
+deney,saniye
+izgara_genis_knn,277.5
+izgara_genis_lr,62.5
+izgara_genis_svm,112.6
+rf_agac_100,249.1
+rf_agac_300,616.2
+rf_agac_500,976.8
+tohum_toplam_rf_haric_42,2882.7
+kmeans_ninit_1,1.6
+kmeans_ninit_10,1.9
+kmeans_ninit_20,2.9
+kmeans_ninit_50,4.0
+knn_beraberlik,12.1
+toplam_defter,5200.6
