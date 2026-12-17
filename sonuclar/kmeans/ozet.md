@@ -107,7 +107,7 @@ K-Means için doğruluk hedefi yoktur. Doğruluk 0,7061 (taban 0,5413, K-NN 0,81
 
 ## Ölçülen ama avantaj / dezavantaj sayılmayan
 
-- Hız: K-Means fit 38,5 ms (n_init=20), predict 2,09 ms; K-NN (k=5) fit 13,6 ms, predict 14,31 ms. K-Means tahmini K-NN'e göre daha hızlıdır, fit'i ise K-NN'den yavaştır; her ikisi de milisaniye düzeyinde olduğundan bu ölçekte önemsizdir. Bu çalışmada hız bir avantaj olarak iddia edilmiyor.
+- Hız: K-Means fit 32,5 ms (n_init=20), predict 1,24 ms; K-NN (k=5) fit 8,0 ms, predict 5,48 ms. K-Means tahmini K-NN'e göre daha hızlıdır, fit'i ise K-NN'den yavaştır; her ikisi de milisaniye düzeyinde olduğundan bu ölçekte önemsizdir. Bu çalışmada hız bir avantaj olarak iddia edilmiyor.
 - Aykırı değer duyarlılığı bu veride gözlenmedi: en uç 10 satır çıkarılınca ARI 0,946, rastgele 10 satır çıkarılınca ortalama 0,928 (en düşük 0,855). K-Means'in aykırı değere duyarlı olduğu genel bilgidir, burada doğrulanmadı.
 
 ## F paketine devir notu

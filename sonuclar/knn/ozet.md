@@ -8,20 +8,20 @@ Izgara: K = 1..20, ağırlık (uniform/distance), metrik (öklid/manhattan), kod
 
 | Ölçüt | Ortalama ± std |
 |---|---|
-| Doğruluk | 0.8156 ± 0.0437 |
-| Duyarlılık (Hastalık var) | 0.7476 ± 0.0676 |
-| Özgüllük | 0.8733 ± 0.0572 |
-| Kesinlik | 0.8372 ± 0.0663 |
-| F1 | 0.7875 ± 0.0520 |
-| Dengeli doğruluk | 0.8105 ± 0.0442 |
-| ROC AUC | 0.8901 ± 0.0373 |
+| Doğruluk | 0,8156 ± 0,0437 |
+| Duyarlılık (Hastalık var) | 0,7476 ± 0,0676 |
+| Özgüllük | 0,8733 ± 0,0572 |
+| Kesinlik | 0,8372 ± 0,0663 |
+| F1 | 0,7875 ± 0,0520 |
+| Dengeli doğruluk | 0,8105 ± 0,0442 |
+| ROC AUC | 0,8901 ± 0,0373 |
 
-Çoğunluk tabanı: 0.5413. Ayarsız referans (k=5, one-hot, öklid): doğruluk 0.8215 ± 0.0353, duyarlılık 0.7936 ± 0.0729.
-Hedef (doğruluk >= 0,80 ve duyarlılık >= 0,80): doğruluk sağlandı (0.8156), duyarlılık sağlanmadı (0.7476).
+Çoğunluk tabanı: 0,5413. Ayarsız referans (k=5, one-hot, öklid): doğruluk 0,8215 ± 0,0353, duyarlılık 0,7936 ± 0,0729.
+Hedef (doğruluk >= 0,80 ve duyarlılık >= 0,80): doğruluk sağlandı (0,8156), duyarlılık sağlanmadı (0,7476).
 
 ## Seçilen parametrelerin dağılımı (50 dış katman)
 
-- K: {3: 1, 5: 7, 7: 5, 8: 5, 9: 1, 10: 1, 11: 4, 12: 2, 13: 3, 14: 4, 15: 2, 16: 7, 18: 2, 19: 2, 20: 4} (medyan 12.0, aralık 3-20)
+- K: {3: 1, 5: 7, 7: 5, 8: 5, 9: 1, 10: 1, 11: 4, 12: 2, 13: 3, 14: 4, 15: 2, 16: 7, 18: 2, 19: 2, 20: 4} (medyan 12,0, aralık 3-20)
 - ağırlık: {'uniform': 25, 'distance': 25}
 - metrik: {'manhattan': 34, 'euclidean': 16}
 - kodlama: {'onehot': 25, 'ordinal': 25}
@@ -33,25 +33,25 @@ Nihai yapılandırma (`SECILEN_PARAMETRELER`, tüm veride tekrarlı 5x10 CV ile 
 
 | Yöntem | Doğruluk | Duyarlılık | Fark (doğruluk) | p (NB) | p (Holm) |
 |---|---|---|---|---|---|
-| tam (25 sütun) | 0.8215 ± 0.0353 | 0.7936 ± 0.0729 | - | - | - |
-| SelectKBest f_classif k=5 | 0.7977 ± 0.0563 | 0.7351 ± 0.0753 | -0.0237 | 0.379 | 1.000 |
-| SelectKBest f_classif k=8 | 0.8119 ± 0.0444 | 0.7475 ± 0.0706 | -0.0096 | 0.642 | 1.000 |
-| SelectKBest f_classif k=10 | 0.8093 ± 0.0450 | 0.7484 ± 0.0774 | -0.0122 | 0.561 | 1.000 |
-| SelectKBest f_classif k=15 | 0.8215 ± 0.0388 | 0.7921 ± 0.0712 | -0.0000 | 0.999 | 1.000 |
-| SelectKBest f_classif k=20 | 0.8334 ± 0.0392 | 0.8016 ± 0.0764 | +0.0119 | 0.439 | 1.000 |
-| SelectKBest mutual_info k=8 | 0.8175 ± 0.0422 | 0.7562 ± 0.0682 | -0.0040 | 0.855 | 1.000 |
-| SelectKBest mutual_info k=15 | 0.8172 ± 0.0430 | 0.7820 ± 0.0790 | -0.0043 | 0.835 | 1.000 |
-| PCA n=3 | 0.7602 ± 0.0421 | 0.7088 ± 0.0749 | -0.0613 | 0.007 | 0.100 |
-| PCA n=5 | 0.8056 ± 0.0337 | 0.7484 ± 0.0687 | -0.0158 | 0.408 | 1.000 |
-| PCA n=8 | 0.8195 ± 0.0390 | 0.7583 ± 0.0611 | -0.0020 | 0.911 | 1.000 |
-| PCA n=10 | 0.8198 ± 0.0372 | 0.7568 ± 0.0612 | -0.0017 | 0.898 | 1.000 |
-| PCA n=15 | 0.8278 ± 0.0368 | 0.7937 ± 0.0719 | +0.0063 | 0.530 | 1.000 |
-| PCA n=20 | 0.8215 ± 0.0353 | 0.7936 ± 0.0729 | +0.0000 | 1.000 | 1.000 |
-| PCA n=25 | 0.8215 ± 0.0353 | 0.7936 ± 0.0729 | +0.0000 | 1.000 | 1.000 |
+| tam (25 sütun) | 0,8215 ± 0,0353 | 0,7936 ± 0,0729 | - | - | - |
+| SelectKBest f_classif k=5 | 0,7977 ± 0,0563 | 0,7351 ± 0,0753 | -0,0237 | 0,379 | 1,000 |
+| SelectKBest f_classif k=8 | 0,8119 ± 0,0444 | 0,7475 ± 0,0706 | -0,0096 | 0,642 | 1,000 |
+| SelectKBest f_classif k=10 | 0,8093 ± 0,0450 | 0,7484 ± 0,0774 | -0,0122 | 0,561 | 1,000 |
+| SelectKBest f_classif k=15 | 0,8215 ± 0,0388 | 0,7921 ± 0,0712 | -0,0000 | 0,999 | 1,000 |
+| SelectKBest f_classif k=20 | 0,8334 ± 0,0392 | 0,8016 ± 0,0764 | +0,0119 | 0,439 | 1,000 |
+| SelectKBest mutual_info k=8 | 0,8175 ± 0,0422 | 0,7562 ± 0,0682 | -0,0040 | 0,855 | 1,000 |
+| SelectKBest mutual_info k=15 | 0,8172 ± 0,0430 | 0,7820 ± 0,0790 | -0,0043 | 0,835 | 1,000 |
+| PCA n=3 | 0,7602 ± 0,0421 | 0,7088 ± 0,0749 | -0,0613 | 0,007 | 0,100 |
+| PCA n=5 | 0,8056 ± 0,0337 | 0,7484 ± 0,0687 | -0,0158 | 0,408 | 1,000 |
+| PCA n=8 | 0,8195 ± 0,0390 | 0,7583 ± 0,0611 | -0,0020 | 0,911 | 1,000 |
+| PCA n=10 | 0,8198 ± 0,0372 | 0,7568 ± 0,0612 | -0,0017 | 0,898 | 1,000 |
+| PCA n=15 | 0,8278 ± 0,0368 | 0,7937 ± 0,0719 | +0,0063 | 0,530 | 1,000 |
+| PCA n=20 | 0,8215 ± 0,0353 | 0,7936 ± 0,0729 | +0,0000 | 1,000 | 1,000 |
+| PCA n=25 | 0,8215 ± 0,0353 | 0,7936 ± 0,0729 | +0,0000 | 1,000 | 1,000 |
 
 p değerleri Nadeau-Bengio düzeltmeli eşleştirilmiş testten; Holm, 14 karşılaştırma içindir.
 
-Ana sadeleştirme sonucu bu ayarsız tabana dayanır: hiçbir sadeleştirme tam sürümden anlamlı biçimde iyi değildir (en iyi doğruluk farkı +0.0119, p=0.439, SelectKBest f_classif k=20); sadeleştirme gerekli değildir.
+Ana sadeleştirme sonucu bu ayarsız tabana dayanır: hiçbir sadeleştirme tam sürümden anlamlı biçimde iyi değildir (en iyi doğruluk farkı +0,0119, p=0,439, SelectKBest f_classif k=20); sadeleştirmeden kazanç gösterilemedi.
 Seçilen yapılandırmayla yapılan ikinci karşılaştırma (`sadelestirme_tablo.csv`, `uyari` sütunu) iyimserdir: yapılandırma aynı katmanlarda seçildi ve tam özellikli tabanın lehine yanlıdır; başarı kestirimi olarak kullanılmamalıdır.
 
 ## K-NN başarı kestirimi

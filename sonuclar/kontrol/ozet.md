@@ -6,7 +6,7 @@ Ana sonuçlar değiştirilmedi. Tüm deneylerde dış katmanlar ana deneyle ayn�
 
 ## 1. Genişletilmiş ızgara
 
-**Ne yapıldı:** Her ızgara eski ızgaranın üst kümesi (kodla doğrulandı). K-NN 160 -> 320 yapılandırma; LR 36 -> 48 yapılandırma; SVM 60 -> 112 yapılandırma. LR alpha 0,003..1000, SVM C 0,01..30 ve gamma 0,0003..0,1, K-NN K 1..40. **Neden:** "Daha büyük/küçük değerleri denediniz mi" sorusuna cevap; ana ızgara kenarında seçim birikip birikmediğini görmek.
+**Ne yapıldı:** Her ızgara eski ızgaranın üst kümesi (kodla doğrulandı). K-NN 160 -> 320 yapılandırma; LR 36 -> 56 yapılandırma; SVM 60 -> 140 yapılandırma. LR alpha 0,0003..1000, SVM C 0,01..300 ve gamma 0,0003..0,1, K-NN K 1..40. **Neden:** "Daha büyük/küçük değerleri denediniz mi" sorusuna cevap; ana ızgara kenarında seçim birikip birikmediğini görmek.
 
 Ana ve genişletilmiş iç içe CV sonucu (ortalama ± std, 50 dış katman; p: Nadeau-Bengio, ham):
 
@@ -14,7 +14,7 @@ Ana ve genişletilmiş iç içe CV sonucu (ortalama ± std, 50 dış katman; p: 
 |---|---|---|---|---|---|
 | K-NN | doğruluk | 0,8156 ± 0,0437 | 0,8212 ± 0,0429 | +0,0056 | 0,607 |
 | K-NN | dengeli doğruluk | 0,8105 ± 0,0442 | 0,8162 ± 0,0436 | +0,0058 | 0,595 |
-| LR | doğruluk | 0,8379 ± 0,0452 | 0,8379 ± 0,0450 | -0,0000 | 0,998 |
+| LR | doğruluk | 0,8379 ± 0,0452 | 0,8379 ± 0,0450 | 0,0000 | 0,998 |
 | LR | dengeli doğruluk | 0,8334 ± 0,0452 | 0,8333 ± 0,0449 | -0,0001 | 0,970 |
 | SVM | doğruluk | 0,8383 ± 0,0475 | 0,8413 ± 0,0458 | +0,0030 | 0,692 |
 | SVM | dengeli doğruluk | 0,8329 ± 0,0478 | 0,8358 ± 0,0461 | +0,0029 | 0,694 |
@@ -26,10 +26,10 @@ Seçilen değerler (50 dış katmandan kaçında): yeni eklenen değer seçilen 
 | model | katman | yeni değer seçilen | yeni ızgara kenarında | ana ızgara kenarında (ana seçimler) |
 |---|---|---|---|---|
 | K-NN | 50 | 27 | 3 | 4 |
-| LR | 50 | 3 | 2 | 13 |
-| SVM | 50 | 18 | 12 | 25 |
+| LR | 50 | 4 | 1 | 13 |
+| SVM | 50 | 19 | 10 | 25 |
 
-En sık seçilen değerler (parantezde katman sayısı): K-NN K: en sık 5 (4), 7 (4), 31 (4); yeni kenar değerleri (1/40) toplam 3 katmanda; LR alpha: en sık 3 (16), 10 (13), 30 (9); yeni kenar değerleri (0,003/1000) toplam 2 katmanda; SVM C: en sık 1 (11), 3 (10), 10 (8); yeni kenar değerleri (0,01/30) toplam 8 katmanda; SVM gamma: en sık 0,01 (15), 0,001 (10), 0,003 (6); yeni kenar değerleri (0,0003/0,1) toplam 5 katmanda. Tam dağılım: `izgara_genis_dagilim.csv`.
+En sık seçilen değerler (parantezde katman sayısı): K-NN K: en sık 5 (4), 7 (4), 23 (4), 27 (4), 31 (4); yeni kenar değerleri (1/40) toplam 3 katmanda; LR alpha: en sık 3 (16), 10 (13), 30 (9); yeni kenar değerleri (0,0003/1000) toplam 1 katmanda; SVM C: en sık 1 (11), 3 (10), 10 (8); yeni kenar değerleri (0,01/300) toplam 5 katmanda; SVM gamma: en sık 0,01 (14), 0,001 (10), 0,003 (7); yeni kenar değerleri (0,0003/0,1) toplam 5 katmanda. Tam dağılım: `izgara_genis_dagilim.csv`.
 
 K-NN'e karşı karşılaştırma (doğruluk, Nadeau-Bengio, Holm: her ailede 3 karşılaştırma; fark = model - K-NN). Not: ana makaledeki Holm ailesi 6 karşılaştırmalıdır (taban ve K-Means dahil), bu yüzden p_holm değerleri birebir aynı olmak zorunda değildir; son sütun ana makale etiketidir.
 
@@ -45,7 +45,7 @@ K-NN'e karşı karşılaştırma (doğruluk, Nadeau-Bengio, Holm: her ailede 3 k
 | 3 genişletilmiş K-NN karşı genişletilmiş LR, SVM ve ana RF | SVM | +0,0201 | 0,876 | fark gösterilemedi | fark gösterilemedi |
 | 3 genişletilmiş K-NN karşı genişletilmiş LR, SVM ve ana RF | RF | +0,0082 | 0,876 | fark gösterilemedi | fark gösterilemedi |
 
-**Sonuç: ana sonuç değişmedi.** Genişletilmiş ızgara hiçbir modelde ana sonuçtan farklı olduğu gösterilemedi (en büyük mutlak fark: K-NN dengeli doğruluk +0,0058); K-NN'e karşı LR, SVM ve RF için "fark gösterilemedi" etiketi tüm ailelerde korundu.
+**Sonuç: ana sonuç değişmedi.** Hiçbir modelde genişletilmiş ızgara ile ana ızgara arasında fark gösterilemedi (doğruluk ve dengeli doğruluk için Nadeau-Bengio p<0,05 olan çift yok; bu iki metrik arasında en büyük mutlak fark: K-NN dengeli doğruluk +0,0058, diğer metriklerdeki farklar yukarıda); K-NN'e karşı LR, SVM ve RF için "fark gösterilemedi" etiketi tüm ailelerde korundu.
 
 ## 2. Tohum kontrolü
 
@@ -112,7 +112,7 @@ K-NN'e karşı doğrulukta Nadeau-Bengio + Holm etiketi (her tohumda 4 karşıla
 
 Not: K-Means (K=2) skoru yalnızca iki değer aldığı için AUC dengeli doğruluğa eşittir.
 
-En büyük tohumlar arası doğruluk aralığı: SVM 0,0050; en küçük: K-Means (K=2) 0,0022. Doğruluk sıralaması her tohumda değişiyor.
+En büyük tohumlar arası doğruluk aralığı: SVM 0,0050; en küçük: K-Means (K=2) 0,0022. Doğruluk sıralaması tohum 0, 1, 2 için aynı; tohum 42'de yalnızca LR ve SVM yer değiştirdi (ortalama doğruluk farkı 0,0004).
 
 **Sonuç: ana sonuç değişmedi.** K-NN'e karşı Nadeau-Bengio + Holm etiketi (doğruluk ve dengeli doğruluk) dört tohumun hiçbirinde hiçbir model için değişmedi; tohum 42 seçimi sonucu belirlemiyor.
 
@@ -124,9 +124,9 @@ En büyük tohumlar arası doğruluk aralığı: SVM 0,0050; en küçük: K-Mean
 
 | ağaç | doğruluk | dengeli doğruluk | AUC | doğruluk farkı (300'e göre) | p | süre (sn) |
 |---|---|---|---|---|---|---|
-| 100 | 0,8280 ± 0,0437 | 0,8228 ± 0,0442 | 0,9062 ± 0,0345 | -0,0013 | 0,898 | 249 |
-| 300 | 0,8294 ± 0,0450 | 0,8243 ± 0,0453 | 0,9074 ± 0,0333 | +0,0000 | - | 616 |
-| 500 | 0,8317 ± 0,0437 | 0,8264 ± 0,0447 | 0,9067 ± 0,0364 | +0,0023 | 0,798 | 977 |
+| 100 | 0,8280 ± 0,0437 | 0,8228 ± 0,0442 | 0,9062 ± 0,0345 | -0,0013 | 0,898 | 235 |
+| 300 | 0,8294 ± 0,0450 | 0,8243 ± 0,0453 | 0,9074 ± 0,0333 | 0,0000 | - | 600 |
+| 500 | 0,8317 ± 0,0437 | 0,8264 ± 0,0447 | 0,9067 ± 0,0364 | +0,0023 | 0,798 | 965 |
 
 **Sonuç: ana sonuç değişmedi.** 100 ve 500 ağaç, 300 ağaçtan doğrulukta ve dengeli doğrulukta farklı olduğu gösterilemedi (en büyük mutlak doğruluk farkı 0,0023; en küçük p 0,798).
 
@@ -138,8 +138,8 @@ En büyük tohumlar arası doğruluk aralığı: SVM 0,0050; en küçük: K-Mean
 |---|---|---|---|---|---|---|---|---|
 | 1 | 1142,3023 | 0,2404 | 1142,0470 / 1142,3626 / 1143,1400 | 10 | 0,7641 / 0,8843 | 0,7041 ± 0,0570 | -0,0020 | 0,822 |
 | 10 | 1142,0675 | 0,2374 | 1142,0470 / 1142,2003 / 1142,2248 | 5 | 0,8595 / 0,9477 | 0,7058 ± 0,0592 | -0,0003 | 0,877 |
-| 20 | 1142,0675 | 0,2374 | 1142,0470 / 1142,0572 / 1142,2020 | 4 | 0,8719 / 0,9737 | 0,7061 ± 0,0596 | +0,0000 | - |
-| 50 | 1142,0675 | 0,2374 | 1142,0470 / 1142,0470 / 1142,1987 | 3 | 0,8968 / 1,0000 | 0,7061 ± 0,0596 | +0,0000 | 1,000 |
+| 20 | 1142,0675 | 0,2374 | 1142,0470 / 1142,0572 / 1142,2020 | 4 | 0,8719 / 0,9737 | 0,7061 ± 0,0596 | 0,0000 | - |
+| 50 | 1142,0675 | 0,2374 | 1142,0470 / 1142,0470 / 1142,1987 | 3 | 0,8968 / 1,0000 | 0,7061 ± 0,0596 | 0,0000 | 1,000 |
 
 **Sonuç: ana sonuç değişmedi.** `n_init=1` ile 20 tohumda 10 farklı inertia değeri çıktı (en küçük ARI 0,7641); `n_init=20` ile 4 farklı değer (en küçük ARI 0,8719). CV doğruluğunda `n_init` değerleri arasındaki en büyük mutlak fark 0,0020, 20'ye karşı en küçük p 0,822.
 
@@ -164,5 +164,5 @@ Oy eşitliğinde scikit-learn her seferinde sınıf 0'ı (Hastalık yok, en kü�
 
 ## 4. Süreler ve notlar
 
-Toplam defter süresi: 86,7 dakika (`sure.csv`). Paralellik: `N_IS=14`. Defter çalıştırılırken çıkan uyarılar çıktı hücrelerinde aynen görünür; filtrelenmedi.
+Toplam defter süresi: 84,4 dakika (`sure.csv`). Paralellik: `N_IS=14`. Defter çalıştırılırken çıkan uyarılar çıktı hücrelerinde aynen görünür; filtrelenmedi.
 
