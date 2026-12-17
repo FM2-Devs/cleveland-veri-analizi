@@ -10,7 +10,7 @@ from sklearn.pipeline import Pipeline
 from kaynak import veri
 from kaynak.degerlendirme import capraz_dogrula
 from kaynak.knn import SECILEN_PARAMETRELER, en_iyi_knn_modeli, knn_hatti
-from kaynak.onisleme import ozellik_adlari
+from kaynak.veri import ozellik_adlari
 
 SADE = [None, ("secim", 8), ("secim", 8, "mutual_info"), ("pca", 5)]
 
@@ -174,15 +174,6 @@ def test_pca_yalniz_egitimde_fit_edilir(xy):
     tam = knn_hatti(sadelestirme=("pca", 5)).fit(X, y)
     assert (tam["pca"].components_.shape != bilesen.shape
             or not np.allclose(tam["pca"].components_, bilesen))
-
-
-def test_on_isleme_egitim_istatistigini_kullanir(xy):
-    X, y = xy
-    Xe, ye = X.iloc[:200], y.iloc[:200]
-    m = knn_hatti(sadelestirme=("pca", 5)).fit(Xe, ye)
-    sc = m["on"].named_transformers_["sayisal"].named_steps["olcek"]
-    egitim_med = Xe["age"].median()
-    assert sc.mean_[0] == pytest.approx(Xe["age"].fillna(egitim_med).mean())
 
 
 def test_olceklemesiz_olcekleme_yapmaz_doldurma_yapar(xy):

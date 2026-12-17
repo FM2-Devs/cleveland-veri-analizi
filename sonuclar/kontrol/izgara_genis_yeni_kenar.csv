@@ -1,4 +1,4 @@
 model,n_katman,yeni_deger_katman,yeni_kenar_katman,ana_izgara_kenar_katman
 knn,50,27,3,4
-lr,50,3,2,13
-svm,50,18,12,25
+lr,50,4,1,13
+svm,50,19,10,25

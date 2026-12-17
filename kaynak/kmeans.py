@@ -25,6 +25,7 @@ Pipeline adimlari (kumeleme): "on", istege bagli "pca", "kmeans".
 Tahmin hatti: "on", istege bagli "pca", "kume" (KumeEtiketSiniflandirici).
 """
 import numpy as np
+import pandas as pd
 from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
@@ -36,7 +37,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.utils import resample
 
 from kaynak.degerlendirme import TOHUM
-from kaynak.onisleme import kmeans_icin_hat, onisleme_hatti
+from kaynak.veri import kmeans_icin_hat, onisleme_hatti
 
 # K, tum veride yalnizca ic olcutlerle (silhouette) secildi; etiket
 # kullanilmadi. Ayrintili gerekce: sonuclar/kmeans/ozet.md.
@@ -46,6 +47,12 @@ SECILEN_PARAMETRELER = {
     "n_init": 20,
     "ozellikler": "surekli",
 }
+
+
+def _kmeans(k, n_init, random_state):
+    """KMeans; sonucu etkileyen varsayilanlar (scikit-learn 1.10) acik yazilir."""
+    return KMeans(n_clusters=k, init="k-means++", n_init=n_init, max_iter=300,
+                  tol=1e-4, algorithm="lloyd", random_state=random_state)
 
 
 def _on_hat(ozellikler):
@@ -62,6 +69,7 @@ def _on_adimlar(sadelestirme, ozellikler):
         if sadelestirme[0] != "pca":
             raise ValueError("sadelestirme None veya ('pca', n) olmali")
         adimlar.append(("pca", PCA(n_components=sadelestirme[1],
+                                   svd_solver="auto", whiten=False,
                                    random_state=TOHUM)))
     return adimlar
 
@@ -75,8 +83,7 @@ def kmeans_hatti(k=2, sadelestirme=None, n_init=20, ozellikler="surekli"):
     uygunsuzlugunu gostermek icin). random_state sabit (TOHUM).
     """
     adimlar = _on_adimlar(sadelestirme, ozellikler)
-    adimlar.append(("kmeans", KMeans(n_clusters=k, n_init=n_init,
-                                     random_state=TOHUM)))
+    adimlar.append(("kmeans", _kmeans(k, n_init, TOHUM)))
     return Pipeline(adimlar)
 
 
@@ -99,8 +106,7 @@ class KumeEtiketSiniflandirici(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def _kumele(self, X, k):
-        return KMeans(n_clusters=k, n_init=self.n_init,
-                      random_state=self.random_state).fit(X)
+        return _kmeans(k, self.n_init, self.random_state).fit(X)
 
     def fit(self, X, y):
         X = np.asarray(X, float)
@@ -160,16 +166,15 @@ def en_iyi_kmeans_modeli():
     return kmeans_hatti(**SECILEN_PARAMETRELER)
 
 
-def ic_olcut_tablosu(Z, k_araligi=range(2, 11), n_init=20, tohum=TOHUM):
+def ic_olcut_tablosu(Z, k_araligi=range(2, 11), n_init=20):
     """K basina ic olcutler (etiket kullanmaz). Z: donusturulmus matris.
 
     Sutunlar: k, inertia (dirsek), silhouette (yuksek iyi), davies_bouldin
     (dusuk iyi), calinski_harabasz (yuksek iyi).
     """
-    import pandas as pd
     satirlar = []
     for k in k_araligi:
-        km = KMeans(n_clusters=k, n_init=n_init, random_state=tohum).fit(Z)
+        km = _kmeans(k, n_init, TOHUM).fit(Z)
         satirlar.append({
             "k": k, "inertia": km.inertia_,
             "silhouette": silhouette_score(Z, km.labels_),

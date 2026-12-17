@@ -33,7 +33,7 @@ K-Means seçildi çünkü etiketsiz bir yöntemdir ve hastaların kendiliğinden
 
 Küçük örneklemde de K-NN'in avantajı gösterilemedi. Eğitim bölümünün %30'unda (ortalama 72 satır) doğruluk: lojistik regresyon 0,8268, SVM 0,8172, Random Forest 0,8159, K-NN 0,8139. Hiçbir fark Holm sonrası anlamlı değildir (`karsilastirma/ozet.md`).
 
-Hız avantajı gösterilemedi. İlk dış katmanda K-NN fit süresi 16,3 ms, tahmin süresi 7,00 ms, çoğunluk tabanı 16,2 ms ve 6,17 ms'dir. Süre farkı büyük ölçüde ön işlemedir (`karsilastirma/ozet.md`). Fit ve tahmin süreleri milisaniye düzeyindedir ve tek çalıştırmalık ölçümlerdir, sıra yeniden ölçümde değişebilir (K-Means 20,2 ms ve K-NN 16,3 ms, `karsilastirma/ozet.md`, ayrı ölçümde K-Means 38,5 ms ve K-NN 13,6 ms, `kmeans/ozet.md`, K-Means tahmini 2,57 ms ve 2,09 ms). Hız avantaj olarak iddia edilmez.
+Hız avantajı gösterilemedi. K-NN ile çoğunluk tabanının fit ve tahmin süreleri birbirine çok yakındır ve süre farkı büyük ölçüde ön işlemedir (`karsilastirma/ozet.md`). Fit ve tahmin süreleri milisaniye düzeyindedir ve tek çalıştırmalık ölçümlerdir, sıra yeniden ölçümde değişebilir. Güncel ölçüm `karsilastirma/ozet.md` ve `kmeans/ozet.md` dosyalarındadır. Hız avantaj olarak iddia edilmez.
 
 **Niteliksel avantajlar (sayıyla kanıtlanmadı):** K-NN tahmini gerçek benzer hastalarla gösterilebilir. Örnek hastada K=17 komşunun 17'si Hastalık var (`karsilastirma/ozet.md`). Hata durumunda komşu tablosu nedeni gösterir. Bu ölçülen bir betimlemedir: yanlış sınıflanan gözlemlerde karşı sınıftan komşu payı ortalama 0,72, doğru sınıflananlarda 0,14 (`hata_analizi/ozet.md`). Bilginin varlığı ölçüldü, anlaşılırlığı ölçülmedi. Ancak bu bilgi tahmin anında hatayı önlemeye yetmez, aşağıya bakın. K-Means için niteliksel avantaj, merkezlerin okunabilirliğidir. Ölçülen tek kısım model boyutudur ve K-NN lehine çıkmadı (6292 değer, lojistik regresyon 26). Bu bir yorumlanabilirlik ölçüsü değildir.
 
@@ -74,7 +74,7 @@ Ne soruyoruz: K-NN'in hangi artıları ve eksileri veriyle desteklenir?
 | Küçük veride avantajlı | Gösterilemedi | %30 eğitimde K-NN 0,8139, en yüksek lojistik regresyon 0,8268, fark anlamlı değil (`karsilastirma/ozet.md`) | Ne avantaj ne dezavantaj gösterilebildi |
 | Sadeleştirmeden kazanç gösterilemedi | Ölçülen | En iyi fark +0,0119, Holm p 1,000 (`knn/ozet.md`) | Kazanç gösterilemedi, düşük boyutlu veri |
 | K'ya göre düz doğruluk eğrisi | Ölçülen | K=5-40 arasında doğruluk 0,8185-0,8298 (`knn/ozet.md`) | K=1'de doğruluk 0,7475 |
-| Eğitim aşaması yok | Ölçülen, avantaj sayılmaz | Ön işleme dışı fit süresi farkı +0,1 ms (`karsilastirma/ozet.md`) | Süreyle ayırt edilemez |
+| Eğitim aşaması yok | Ölçülen, avantaj sayılmaz | Ön işleme dışı fit süresi farkı milisaniye düzeyinde, tek çalıştırmalık ölçüm (güncel değer `karsilastirma/ozet.md`) | Süreyle ayırt edilemez |
 | Doğrulukta en iyi değil | Ölçülen (eksi) | Dördüncü sıra, SVM farkı +0,0227, Holm p 0,774 (`karsilastirma/ozet.md`) | Fark gösterilemedi |
 | Duyarlılık hedefi tutmuyor | Ölçülen (tüm modeller için eksi) | K-NN 0,7476 ± 0,0676, 50 katmanın 8'inde hedef sağlandı. LR 17/50, RF 17/50, SVM 15/50 (`karsilastirma/ozet.md`) | Hiçbir model tutturmadı |
 | Ölçeklemeye çok duyarlı | Ölçülen | Ölçeksiz doğruluk 0,6404, ölçekli 0,8215 (`knn/ozet.md`) | Ön işleme hattı bunu yönetir |
@@ -98,13 +98,13 @@ Ne soruyoruz: K-Means neye yarar, neye yaramaz? K-Means etiketsiz bir keşif ara
 | K baştan gerekir | Ölçülen | Silhouette ve Calinski-Harabasz K=2, Davies-Bouldin K=10, dirsek K=3 (`kmeans/ozet.md`) | K eğitim bölümünde seçilince doğruluk 0,7044 ± 0,0591 |
 | K=2 kararlı, K>=3 kararsız | Ölçülen | Bootstrap ARI K=2 0,8432 ± 0,0793, K=3 0,6519, K=4 0,6039 (`kmeans/ozet.md`) | K=2 için bile en düşük örnek 0,4829 |
 | Girdi seçimine duyarlı | Ölçülen | 25 sütunla ARI 0,3014, doğruluk 0,7796, silhouette 0,1753 (`kmeans/ozet.md`, `kmeans/sadelestirme_tablo.csv`) | Öklid mesafesi ikili sütunlar için uygun değil. K-Modes denenmedi |
-| Hız | Ölçülen, avantaj sayılmaz | Tahmin 2,57 ms ve 2,09 ms (iki ölçüm), milisaniye düzeyinde, tek çalıştırmalık ölçümler, sıra yeniden ölçümde değişebilir (`karsilastirma/ozet.md`, `kmeans/ozet.md`) | Milisaniye düzeyi, önemsiz |
+| Hız | Ölçülen, avantaj sayılmaz | Tahmin süreleri milisaniye düzeyinde, tek çalıştırmalık ölçümler, sıra yeniden ölçümde değişebilir (güncel değerler `karsilastirma/ozet.md`, `kmeans/ozet.md`) | Milisaniye düzeyi, önemsiz |
 | Aykırı değere duyarlı | Bu veride gözlenmedi | En uç 10 satır çıkarılınca ARI 0,946 (`kmeans/ozet.md`) | Genel bilgidir, burada doğrulanmadı |
 | Duyarlılık hedefi | Ölçülen | 0,6587 ± 0,0878, 50 katmanın 1'inde hedef sağlandı (`karsilastirma/ozet.md`) | K-Means için doğruluk hedefi yoktur, hiçbir model duyarlılık hedefini tutturmadı |
 
 ## Karşılaştırma özeti
 
-Ne soruyoruz: Altı yöntem aynı katmanlarda nasıl sıralanıyor ve farklar anlamlı mı? Tablo `sonuclar/sentez/ozet_tablo.csv` dosyasından üretilmiştir (`kaynak/sentez_tablo.py`), kaynağı `karsilastirma/karsilastirma_tablo.csv` ve `karsilastirma/eslestirilmis_test_tablo.csv`'dir.
+Ne soruyoruz: Altı yöntem aynı katmanlarda nasıl sıralanıyor ve farklar anlamlı mı? Tablo `sonuclar/sentez/ozet_tablo.csv` dosyasından üretilmiştir (`python -m kaynak.degerlendirme`), kaynağı `karsilastirma/karsilastirma_tablo.csv` ve `karsilastirma/eslestirilmis_test_tablo.csv`'dir.
 
 | Model | Doğruluk | Duyarlılık | ROC AUC |
 |---|---|---|---|

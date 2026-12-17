@@ -1,4 +1,4 @@
 veri_satiri,gercek_etiket,komsu_etiketleri,p_hastalik_var,tahmin,siniflar
-6,1,1 ve 0,0.5,0,"[np.int64(0), np.int64(1)]"
-17,0,0 ve 1,0.5,0,"[np.int64(0), np.int64(1)]"
-21,0,1 ve 0,0.5,0,"[np.int64(0), np.int64(1)]"
+6,1,1 ve 0,0.5,0,"[0, 1]"
+17,0,0 ve 1,0.5,0,"[0, 1]"
+21,0,1 ve 0,0.5,0,"[0, 1]"

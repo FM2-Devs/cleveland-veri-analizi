@@ -1,8 +1,8 @@
 olcut,deger
-"K-Means fit (ms, n_init=20)",38.48677299993142
-K-Means predict 303 satir (ms),2.086994499904904
-K-NN (k=5) fit (ms),13.59426349995374
-K-NN (k=5) predict 303 satir (ms),14.310918000091988
+"K-Means fit (ms, n_init=20)",32.52752000025794
+K-Means predict 303 satir (ms),1.244822000444401
+K-NN (k=5) fit (ms),7.972674500706489
+K-NN (k=5) predict 303 satir (ms),5.479435999404814
 silhouette (K=2),0.2374487871865347
 silhouette < 0 olan nokta orani,0.0594059405940594
 ARI: en uc 10 satir cikarilinca (kalan satirlar),0.9459264084135263

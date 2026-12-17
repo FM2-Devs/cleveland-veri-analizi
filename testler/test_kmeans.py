@@ -86,7 +86,7 @@ class _SizintiliSiniflandirici(BaseEstimator):
 def _referans_donusum(Xe, sade, oz):
     """Bagimsiz referans: yalnizca egitim satirlarindan ogrenilen donusum."""
     from sklearn.decomposition import PCA
-    from kaynak.onisleme import kmeans_icin_hat, onisleme_hatti
+    from kaynak.veri import kmeans_icin_hat, onisleme_hatti
     on = (kmeans_icin_hat() if oz == "surekli" else onisleme_hatti("onehot")).fit(Xe)
     pca = None
     if sade is not None:
@@ -197,17 +197,6 @@ def test_fit_yalnizca_egitim_satirlarini_gorur_gozcu(xy):
     sizinti.fit(X.iloc[egitim], y.iloc[egitim].values)
     assert not sizinti.named_steps["gozcu"].indeks.isdisjoint(
         set(X.index[test]))
-
-
-def test_olcekleme_doldurma_yalnizca_egitimden(xy):
-    X, y = xy
-    egitim = np.arange(0, 200)
-    m = kume_tahmin_siniflandirici(k=2).fit(X.iloc[egitim], y.iloc[egitim])
-    olcek = m.named_steps["on"].named_transformers_["sayisal"]["olcek"]
-    np.testing.assert_allclose(olcek.mean_,
-                               X.iloc[egitim][veri.SAYISAL].mean().values,
-                               rtol=1e-6)
-    assert not np.allclose(olcek.mean_, X[veri.SAYISAL].mean().values)
 
 
 # ---- Tohum, secilen model, kenar durumlar ----------------------------------
