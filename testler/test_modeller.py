@@ -13,19 +13,23 @@ from kaynak.modeller import (IZGARALAR, KODLAMALAR, SECILEN_PARAMETRELER,
                              en_iyi_model, izgara_boyutu, lr_hatti,
                              model_kur, rf_hatti, svm_hatti, taban_hatti)
 
+# Karsilastirilan model hatlari: cogunluk tabani, lojistik regresyon, SVM ve Random Forest.
 HATLAR = {"taban": taban_hatti, "lr": lr_hatti, "svm": svm_hatti,
           "rf": rf_hatti}
 
 
+# Veri yuklemesi modul basina bir kez yapilir (testleri hizlandirir).
 @pytest.fixture(scope="module")
 def xy():
     return veri.yukle_veri()
 
 
+# Hizli testler icin kucuk capraz dogrulama: 3 kat, 1 tekrar, sabit tohum.
 def _kucuk_cv():
     return RepeatedStratifiedKFold(n_splits=3, n_repeats=1, random_state=TOHUM)
 
 
+# Her model hatti her kodlama ile kurulur (on isleme + model), kucuk CV'de gecerli skorlar uretir ve eksik deger birakmaz.
 @pytest.mark.parametrize("kodlama", KODLAMALAR)
 @pytest.mark.parametrize("ad", list(HATLAR))
 def test_hat_kurulur_ve_kucuk_cv_calisir(xy, ad, kodlama):
@@ -45,6 +49,7 @@ def test_hat_kurulur_ve_kucuk_cv_calisir(xy, ad, kodlama):
         assert (tablo.duyarlilik == 0).all()
 
 
+# Skor turleri dogru: LR, RF ve taban olasilik verir, SVM vermez ama karar degeri verir ve ROC AUC sansin ustundedir.
 def test_skor_turleri(xy):
     X, y = xy
     assert hasattr(lr_hatti().fit(X, y), "predict_proba")
@@ -58,6 +63,7 @@ def test_skor_turleri(xy):
     assert (tablo.roc_auc > 0.5).all()
 
 
+# Izgaradaki her anahtar hat adimlariyla uyumludur, her deger kabul edilir ve ilk degerlerle hat egitilebilir.
 @pytest.mark.parametrize("ad", ["taban", "lr", "svm", "rf"])
 def test_izgara_anahtarlari_hat_adimlariyla_uyumlu(xy, ad):
     X, y = xy
@@ -75,6 +81,7 @@ def test_izgara_anahtarlari_hat_adimlariyla_uyumlu(xy, ad):
         clone(hat).set_params(**ilk).fit(X, y).predict(X)
 
 
+# Izgara boyutlari beklenen carpimdir ve her izgara iki kodlama secenegi icerir.
 def test_izgara_boyutlari_ve_kodlama_secenegi():
     assert izgara_boyutu("taban") == 2
     assert izgara_boyutu("lr") == 9 * 2 * 2
@@ -85,6 +92,7 @@ def test_izgara_boyutlari_ve_kodlama_secenegi():
             assert len(parca["on"]) == 2
 
 
+# Secilen (nihai) parametreler izgaranin icindedir, yani yalnizca denenmis degerler seciliyor.
 def test_secilen_parametreler_izgara_icinde():
     esle = {"lr": {"alpha": "model__alpha", "l1_ratio": "model__l1_ratio"},
             "svm": {"c": "model__C", "kernel": "model__kernel",
@@ -104,6 +112,7 @@ def test_secilen_parametreler_izgara_icinde():
         assert uygun, ad
 
 
+# Nihai modeller fit edilmemis gelir, secilen parametreleri ve sabit tohumu tasir, hepsi egitilip tahmin edebilir, bilinmeyen ad hata verir.
 def test_en_iyi_model_fit_edilmemis_ve_tutarli(xy):
     X, y = xy
     for ad in ["taban", "lr", "svm", "rf"]:
@@ -133,6 +142,7 @@ def test_en_iyi_model_fit_edilmemis_ve_tutarli(xy):
         en_iyi_model("yok")
 
 
+# Ayni tohumla iki capraz dogrulama calistirmasi birebir ayni tabloyu verir (tekrar uretilebilirlik).
 @pytest.mark.parametrize("ad", list(HATLAR))
 def test_tohum_sabit_ayni_sonuc(xy, ad):
     X, y = xy
@@ -141,6 +151,7 @@ def test_tohum_sabit_ayni_sonuc(xy, ad):
     assert a.equals(b)
 
 
+# Yardimci adim: kendinden sonraki adima giren egitim verisini kaydeder.
 class _Gozcu(BaseEstimator, TransformerMixin):
     """Kendinden sonraki adima giren fit verisini kaydeden saydam adim."""
 
@@ -155,11 +166,13 @@ class _Gozcu(BaseEstimator, TransformerMixin):
         return X
 
 
+# Yardimci: capraz dogrulamanin ilk katmaninin egitim ve test indekslerini verir.
 def _bolme(X, y):
     kat = RepeatedStratifiedKFold(n_splits=5, n_repeats=1, random_state=TOHUM)
     return next(iter(kat.split(X, y)))
 
 
+# Yardimci: yalniz verilen satirlarin ozelligini ve etiketini bozar.
 def _bozulmus_kopya(X, y, ind, tohum=0):
     """Yalniz `ind` satirlarinin ozelliklerini ve etiketlerini bozar."""
     rs = np.random.RandomState(tohum)
@@ -171,9 +184,9 @@ def _bozulmus_kopya(X, y, ind, tohum=0):
     return X2, y2
 
 
+# Yardimci: gercek hat yolunda (Pipeline + CV bolmesi) ogrenilen on isleme ve model degerlerini bir listede toplar.
 def _ogrenilen(ad, X, y, tr, te):
-    """Uretim yolunda (Pipeline + CV bolmesi) fit edilen on isleme ve model
-    ogrenmelerini tek bir dizi listesi olarak dondurur."""
+    """Uretim yolunda (Pipeline + CV bolmesi) fit edilen on isleme ve model ogrenmelerini tek bir dizi listesi olarak dondurur."""
     r = cross_validate(HATLAR[ad](), X, y, cv=[(tr, te)],
                        return_estimator=True, scoring="accuracy")
     m = r["estimator"][0]
@@ -196,10 +209,10 @@ def _ogrenilen(ad, X, y, tr, te):
     return parcalar, m
 
 
+# On isleme ve model yalnizca egitim bolumunden ogrenir: test satirlari bozulunca ogrenilenler degismez, egitim satirlari bozulunca degisir (sizinti yok).
 @pytest.mark.parametrize("ad", list(HATLAR))
 def test_on_isleme_ve_model_yalniz_egitim_bolumunda_ogrenir(xy, ad):
-    """Test satirlari bozulursa ogrenilenler ayni kalir; egitim satirlari
-    bozulursa degisir; on isleme girdisi yalniz egitim satirlaridir."""
+    """Test satirlari bozulursa ogrenilenler ayni kalir, egitim satirlari bozulursa degisir, on isleme girdisi yalniz egitim satirlaridir."""
     X, y = xy
     tr, te = _bolme(X, y)
     # 1) on isleme egitim istatistigini kullanir (tum veriyi degil)
@@ -211,8 +224,7 @@ def test_on_isleme_ve_model_yalniz_egitim_bolumunda_ogrenir(xy, ad):
     tum = clone(m["on"]).fit(X, y).named_transformers_["sayisal"] \
         .named_steps["olcek"]
     assert not np.isclose(olcek.mean_[0], tum.mean_[0])
-    # 2) model adimina giren veri, yalniz egitim satirlarindan ogrenilen
-    # on islemeyle donusturulmus egitim satirlaridir
+    # 2) model adimina giren veri, yalniz egitim satirlarindan ogrenilen on islemeyle donusturulmus egitim satirlaridir
     adimlar = [("on", HATLAR[ad]()["on"]), ("gozcu", _Gozcu()),
                ("model", HATLAR[ad]()["model"])]
     r = cross_validate(Pipeline(adimlar), X, y, cv=[(tr, te)],
@@ -236,6 +248,7 @@ def test_on_isleme_ve_model_yalniz_egitim_bolumunda_ogrenir(xy, ad):
 
 
 # ---- model_kur: ic ice CV gunlugunden --------------------------------------
+# Ic ice CV parametre gunlugu okunur ve her satirdan model kurulabilir, bilinen satirlar ve bos max_depth dogru okunur.
 def test_parametre_gunlugu_okunur_ve_model_kurulur():
     for ad in ["lr", "svm", "rf", "knn"]:
         g = secilen_parametreleri_oku(ad)
@@ -249,7 +262,7 @@ def test_parametre_gunlugu_okunur_ve_model_kurulur():
     assert secilen_parametreleri_oku("svm")[(0, 0)]["gamma"] is None
     m = model_kur("knn", secilen_parametreleri_oku("knn")[(0, 0)])
     assert m["knn"].n_neighbors == 5 and m["knn"].metric == "manhattan"
-    # sinirsiz max_depth bos hucredir (None); sayisal olan tamsayi okunur
+    # sinirsiz max_depth bos hucredir (None), sayisal olan tamsayi okunur
     rf = secilen_parametreleri_oku("rf")
     assert all(p["max_depth"] is None or isinstance(p["max_depth"], int)
                for p in rf.values())
@@ -258,17 +271,20 @@ def test_parametre_gunlugu_okunur_ve_model_kurulur():
 
 
 # ---- acik varsayilanlar (scikit-learn 1.10.0 degerleriyle ayni, sabit) -------
+# Yardimci: bir nesnenin parametrelerinin beklenen deger ve turde olup olmadigini denetler.
 def _kontrol(nesne, beklenen):
     p = nesne.get_params()
     for ad, deger in beklenen.items():
         assert p[ad] == deger and type(p[ad]) is type(deger), (type(nesne).__name__, ad, p[ad])
 
 
+# Yardimci: ColumnTransformer'in alt hatlarini ad ile sozluge cevirir.
 def _kolonlar(hat):
     """ColumnTransformer'in (fit edilmemis) alt hatlari: {ad: transformer}."""
     return {ad: t for ad, t, _ in hat.transformers}
 
 
+# Sonucu etkileyen kutuphane varsayilanlari kodda acik yazilidir ve beklenen degerdedir: kutuphane surumu degisse bile sonuc ayni kalsin diye.
 def test_hatlarin_sonucu_etkileyen_varsayilanlari_acik_ve_sabit():
     from kaynak.kmeans import _kmeans, kmeans_hatti, kume_tahmin_siniflandirici
     from kaynak.knn import knn_hatti
