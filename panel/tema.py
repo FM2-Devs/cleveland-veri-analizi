@@ -1,18 +1,15 @@
 """Renk paletleri, ortak CSS (acik ve koyu tema) ve animasyonlu HTML/SVG/CSS/JS bilesenleri.
 
-Renkler CSS degiskenleri olarak ana belgeye yazilir. Grafik cerceveleri
-(iframe, st.iframe ile cizilir) ayni degiskenleri ana belgeden canli okur,
-boylece tema degisince yeniden yuklenmeden yumusak gecis yapar. Her iframe
-govdesi seffaftir. Sayilar 0'dan (ya da onceki degerden) sayarak artar,
-cubuklar buyuyerek cizilir. Onceki degerler (model cikti sayilari, hasta
-girdisi degil) sessionStorage'da tutulur ve sekme kapaninca silinir; boylece
-model ya da olcut degisince cubuklar eski degerinden yeni degerine gider.
+Renkler CSS degiskenleri olarak ana belgeye yazilir. Grafik cerceveleri (iframe, st.iframe ile cizilir) ayni degiskenleri ana belgeden canli okur, boylece tema degisince yeniden yuklenmeden yumusak gecis yapar. Her iframe govdesi seffaftir. Sayilar 0'dan (ya da onceki degerden) sayarak artar, cubuklar buyuyerek cizilir. Onceki degerler (model cikti sayilari, hasta girdisi degil) sessionStorage'da tutulur ve sekme kapaninca silinir, boylece model ya da olcut degisince cubuklar eski degerinden yeni degerine gider.
 """
+# html: kullanici metnini HTML'de guvenli hale getirmek (kacislamak) icin. json: sayfa adini JavaScript'e dogru tirnaklanmis aktarmak icin. streamlit: iframe ve HTML cizimi.
 import html as _html
 import json
 
 import streamlit as st
 
+# Renk paletleri: acik ve koyu tema icin ayni anahtarlar. Anahtarlar CSS degiskeni (--t-<ad>) olur.
+# bg: sayfa zemini, yuzey: kart zemini, yazi/soluk: ana ve ikincil yazi, cizgi: ince kenarlik, alan: girdi kutusu zemini, vurgu: duyuru rengi, sinif0/sinif1: hastalik yok / var renkleri, bar: ust uyari seridi, golge: kart golgesi, secili: secili segment, iz: cubuk arka plani, diger: ikincil isaret rengi.
 PALETLER = {
     "acik": {
         "bg": "#f5f5f7", "yuzey": "#ffffff", "yazi": "#1d1d1f",
@@ -32,22 +29,28 @@ PALETLER = {
     },
 }
 
+# Sayfa yazi tipi: sistem yazi tipleri sirayla denenir, hicbiri yoksa sans-serif.
 YAZI_TIPI = ('-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", '
              '"Segoe UI", sans-serif')
 
 
+# Secilen temanin renklerini ':root' icine yazilacak CSS degiskeni bildirimlerine cevirir.
 def degiskenler(tema):
     """:root icine yazilacak degisken bildirimleri."""
     return ";".join(f"--t-{ad}:{deger}" for ad, deger in PALETLER[tema].items())
 
 
+# Tema dugmesinin simgesi: SVG metni veri URI'si olarak dugmenin arka planina konur.
+# Acik temada ay, koyu temada gunes cizilir (basilinca digerine gecilecegini gosterir).
 def _simge(tema):
     """Tema dugmesi SVG simgesi (acikta ay, koyuda gunes), veri URI olarak."""
+    # URI icinde '#' karakteri kullanilamayacagi icin %23 ile kodlanir.
     renk = PALETLER[tema]["yazi"].replace("#", "%23")
     if tema == "acik":
         yol = ("<path d='M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' "
                f"fill='none' stroke='{renk}' stroke-width='1.8' stroke-linejoin='round'/>")
     else:
+        # Gunes isinlari: 45 derecelik adimlarla 8 cizgi, merkez etrafinda dondurulerek cizilir.
         isin = "".join(
             f"<line x1='12' y1='2.5' x2='12' y2='5' transform='rotate({a} 12 12)'/>"
             for a in range(0, 360, 45))
@@ -57,6 +60,7 @@ def _simge(tema):
             f"viewBox='0 0 24 24'>{yol}</svg>\")")
 
 
+# PDF yukleme dugmesinin simgesi (belge ve yukari ok), ayni veri URI yontemiyle.
 def _simge_yukle(tema):
     """PDF yukleme dugmesi SVG simgesi (belge ve yukari ok), veri URI olarak."""
     renk = PALETLER[tema]["vurgu"].replace("#", "%23")
@@ -67,7 +71,10 @@ def _simge_yukle(tema):
             f"viewBox='0 0 24 24'>{yol}</svg>\")")
 
 
+# Sayfaya enjekte edilen ana CSS metni. Bolumleri sirayla:
+# 1) kok degiskenler ve genel yazi/arka plan, Streamlit'in kendi ust bar ve alt bilgisinin gizlenmesi 2) yerlesim: ortalanmis icerik, tema dugmesi, sabit uyari seridi 3) sayfa acilis animasyonu (hareket azaltma tercihi olan kullanicida kapali) 4) yatay radyo secimi segmentli kontrol gibi gorunur 5) form kartlari ve girdi kutulari (acilir liste, sayi kutusu) tema renklerine zorlanir 6) adimlar, yontem kutusu, basliklar, kart, tablo, rozet (pill) ve not stilleri 7) PDF yukleme dugmesi, yukleme alani, bildirimler, dugmeler ve rozetler 8) guvenilirlik kutusu ve ipucu balonu 9) iframe (grafik) cerceveleri ve dar ekran (900 piksel alti) duzeni CSS metni kodun parcasi oldugu icin bu aciklamalar burada, fonksiyonun ustunde yazildi.
 def css(tema):
+    # Streamlit'in radyo secenegi dugumunun CSS secicisi, birden cok kuralda tekrar kullanilir.
     ok = "[data-testid=\"stRadioOption\"]"
     return f"""<style>
 :root{{{degiskenler(tema)};--t-tema-adi:"{tema}";color-scheme:{'dark' if tema == 'koyu' else 'light'}}}
@@ -239,13 +246,16 @@ iframe{{display:block;width:100%;border:1px solid var(--t-cizgi)!important;borde
 </style>"""
 
 
+# Asagidaki bilesenler, iframe icinde cizilen grafiklerdir: her biri kendi HTML, CSS ve kucuk JavaScript'iyle bagimsiz bir belge olarak gosterilir.
 # --------------------------------------------------------------------------
 # Bilesenler
 # --------------------------------------------------------------------------
+# Iframe'in ilk renk degerleri (acik tema). Gercek renkler JavaScript ile ana sayfadan canli okunur.
 ILK_RENKLER = ("--t-bg:#f5f5f7;--t-yuzey:#fff;--t-yazi:#1d1d1f;--t-soluk:#6e6e73;--t-cizgi:rgba(0,0,0,.09);"
             "--t-alan:#ececf0;--t-vurgu:#0071e3;--t-sinif0:#12a4b4;--t-sinif1:#f26b0f;"
             "--t-iz:rgba(0,0,0,.06);--t-diger:#9a9aa0;--t-secili:#fff")
 
+# Iframe icindeki ortak CSS: sifirlanmis kenar bosluklari, animasyonlar (gir, belir, nabiz), rozet, ilerleme cubugu (iz ve cb) ve ipucu balonu. Hareket azaltma tercihinde animasyon kapanir.
 TEMEL_CSS = """
 :root{""" + ILK_RENKLER + """}
 *{box-sizing:border-box;margin:0;padding:0;transition:background-color .35s ease,color .35s ease,border-color .35s ease,fill .35s ease,stroke .35s ease}
@@ -270,6 +280,12 @@ body{padding:24px;font-size:14px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 """
 
+# Iframe icindeki ortak JavaScript. Yaptiklari:
+# 1) renk(): ana sayfadaki CSS degiskenlerini 150 ms'de bir okuyup iframe'e kopyalar, tema degisince grafik yeniden yuklenmeden renk degistirir.
+# 2) say(): sayilari 0'dan (ya da onceki degerden) hedefe dogru sayarak gosterir.
+# 3) boyut(): cubuklari onceki genislikten yeni genislige buyutur. Onceki degerler tarayicinin sessionStorage'inda tutulur ve sekme kapaninca silinir.
+# 4) fare ucunda ipucu balonu: data-t ozelligi olan ogelerin uzerinde metni gosterir.
+# %SAYFA% yer tutucusu, cerceve() icinde sayfa adiyla degistirilir. Sayfa degisince eski degerler silinir.
 TEMEL_JS = """
 (function(){
  var SAYFA=%SAYFA%;
@@ -323,38 +339,46 @@ TEMEL_JS = """
 """
 
 
+# Sayiyi Turkce ondalik virgullu metne cevirir.
 def tr(sayi, ondalik=3):
     """Turkce ondalik virgullu bicim."""
     return f"{sayi:.{ondalik}f}".replace(".", ",")
 
 
+# 0-1 arasi orani yuzde metnine cevirir.
 def yuzde(x, ondalik=1):
     """0-1 orani Turkce yuzde metnine cevirir: 0.8156 -> %81,6"""
     return "%" + tr(x * 100, ondalik)
 
 
+# 0-1 arasi farki 'puan' olarak gosterir (yuzdeler arasi fark, yuzde degil).
 def puan(x, ondalik=1):
     """0-1 farki yuzde puani metnine cevirir: 0.044 -> 4,4 puan"""
     return f"{tr(x * 100, ondalik)} puan"
 
 
+# Ortalama +- bir standart sapma araligini yuzde metni olarak verir.
 def aralik(ort, std):
-    """Ortalama artı eksi bir standart sapma: '%83,8 (genelde %79 ile %88 arası)'."""
+    """Ortalama +- bir standart sapma: '%83,8 (genelde %79 ile %88 arasi)'."""
     return f"{yuzde(ort)} ({aralik_ek(ort, std)})"
 
 
+# Yalnizca parantez ici aralik metni. Standart sapma neredeyse sifirsa 'her testte ayni' yazilir.
 def aralik_ek(ort, std):
-    """Yalnızca parantez içi: 'genelde %79 ile %88 arası' (sd 0 ise 'her testte aynı')."""
+    """Yalnizca parantez ici: 'genelde %79 ile %88 arasi' (sd 0 ise 'her testte ayni')."""
     if std < 1e-9:
         return "her testte aynı"
+    # Aralik 0 ile 1 (yuzde 0 ile 100) disina tasmaz.
     alt, ust = max(0.0, ort - std), min(1.0, ort + std)
     return f"genelde {yuzde(alt, 0)} ile {yuzde(ust, 0)} arası"
 
 
+# Disaridan gelen metni HTML'e guvenle koymak icin ozel karakterleri kacislar.
 def kacis(metin):
     return _html.escape(str(metin), quote=True)
 
 
+# Bir HTML govdesini temel CSS ve JavaScript ile tam bir belge haline getirip iframe olarak cizer.
 def cerceve(govde, yukseklik, sayfa, ek_css=""):
     """Govdeyi temel stil ve betikle sarip iframe olarak gosterir."""
     belge = ("<!doctype html><html lang='tr'><head><meta charset='utf-8'><style>"
@@ -363,50 +387,62 @@ def cerceve(govde, yukseklik, sayfa, ek_css=""):
     st.iframe(belge, height=yukseklik)
 
 
+# Veri koordinatlarini SVG piksel koordinatlarina cevirecek iki donusum fonksiyonu uretir.
+# SVG'de y ekseni asagi dogru arttigi icin y ekseni ters cevrilir. Kenarlarda 40 piksel bosluk birakilir.
 def _olcekle(noktalar, g, y):
     bosluk = 40
     xs = [p[0] for p in noktalar]
     ys = [p[1] for p in noktalar]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    # Tum noktalar ayni degerdeyse bolme hatasi olmasin diye payda 1 alinir.
     dx, dy = (x1 - x0) or 1, (y1 - y0) or 1
     return (lambda v: bosluk + (v - x0) / dx * (g - 2 * bosluk),
             lambda v: y - bosluk - (v - y0) / dy * (y - 2 * bosluk))
 
 
+# PCA haritasi: tum hastalar nokta olarak, yeni hasta elmas olarak, komsular halka ile cizilir.
 def dagilim_haritasi(noktalar, sayfa, yukseklik, eksen_x, eksen_y, yeni=None, komsular=(), g=1000, y=490):
     """PCA noktali dagilim haritasi.
 
-    noktalar: [(x, y, etiket, ipucu_metni)]; yeni: (x, y) yeni hasta;
-    komsular: halkalanacak nokta indeksleri.
+    noktalar: [(x, y, etiket, ipucu_metni)], yeni: (x, y) yeni hasta, komsular: halkalanacak nokta indeksleri.
     """
+    # Yeni hasta da olcege dahil edilir, boylece harita disina tasmaz.
     fx, fy = _olcekle(noktalar + ([yeni] if yeni else []), g, y)
+    # Her egitim hastasi bir daire: sinifa gore renk (s0 / s1), fare ustune gelince ipucu metni.
     daireler = []
     for i, (px, py, et, ip) in enumerate(noktalar):
+        # Dairelerin ortaya cikis gecikmesi kademelidir (animasyon icin).
         gecik = (i * 7) % 900
         daireler.append(
             f"<circle class='n s{et}' cx='{fx(px):.1f}' cy='{fy(py):.1f}' r='6' data-t='{kacis(ip)}' "
             f"style='animation-delay:{gecik}ms'/>")
+    # Komsulari vurgulayan halkalar.
     halka = "".join(
         f"<circle class='halka' cx='{fx(noktalar[i][0]):.1f}' cy='{fy(noktalar[i][1]):.1f}' r='11'/>"
         for i in komsular)
+    # Yeni hasta isareti: nabiz atan daire ve elmas sekli.
     isaret = ""
     if yeni:
         cx, cy = fx(yeni[0]), fy(yeni[1])
         isaret = (f"<g class='yeni'><circle class='nabiz' cx='{cx:.1f}' cy='{cy:.1f}' r='14'/>"
                   f"<path d='M{cx:.1f} {cy - 15:.1f} L{cx + 12:.1f} {cy:.1f} L{cx:.1f} {cy + 15:.1f} "
                   f"L{cx - 12:.1f} {cy:.1f} Z' data-t='Yeni hasta (girdiğiniz değerler)'/></g>")
+    # Eksen cizgileri ve eksen adlari (y ekseni adi dik yazilir).
     eks = (f"<line class='eks' x1='40' y1='{y - 40}' x2='{g - 40}' y2='{y - 40}'/>"
            f"<line class='eks' x1='40' y1='40' x2='40' y2='{y - 40}'/>"
            f"<text class='ym' x='{g / 2}' y='{y - 12}' text-anchor='middle'>{kacis(eksen_x)}</text>"
            f"<text class='ym' transform='translate(14 {y / 2}) rotate(-90)' text-anchor='middle'>{kacis(eksen_y)}</text>")
+    # SVG belgesi: viewBox olceklenebilir cizim alani, preserveAspectRatio orani korur.
     svg = (f"<svg id='harita' viewBox='0 0 {g} {y}' preserveAspectRatio='xMidYMid meet'>"
            f"{eks}{''.join(daireler)}{halka}{isaret}</svg>")
+    # Renk aciklamasi (lejant): sinif renkleri, yeni hasta ve komsu halkasi.
     etiket_lej = ("<span><i style='background:var(--t-sinif0)'></i>Hastalık yok</span>"
                   "<span><i style='background:var(--t-sinif1)'></i>Hastalık var</span>")
     yeni_lej = ""
     if yeni:
         yeni_lej = ("<span><i class='el'></i>Yeni hasta</span>"
                     + ("<span><i class='ha'></i>En yakın komşular</span>" if komsular else ""))
+    # Haritaya ozel CSS: lejant, daireler, halkalar, nabiz animasyonu ve eksenler.
     css = """
     body{display:flex;flex-direction:column;gap:16px}
     .lej{display:flex;gap:16px;font-size:14px;color:var(--t-soluk);flex-wrap:wrap}
@@ -423,24 +459,31 @@ def dagilim_haritasi(noktalar, sayfa, yukseklik, eksen_x, eksen_y, yeni=None, ko
     .eks{stroke:var(--t-cizgi);stroke-width:1.5}
     .ym{fill:var(--t-soluk);font-size:13px}
     """
+    # Lejant ve SVG birlikte iframe icinde gosterilir.
     cerceve(f"<div class='lej'>{etiket_lej}{yeni_lej}</div>" + svg, yukseklik, sayfa, css)
 
 
+# Sayfa basligi: ust etiket, ana baslik ve ozet metni.
 def baslik(eyebrow, ana, ozet):
     st.html(f"<div class='baslik'><p class='eyebrow'>{kacis(eyebrow)}</p><h1>{kacis(ana)}</h1>"
             f"<p class='ozet'>{kacis(ozet)}</p></div>")
 
 
+# Bolum basligi. nedir: 'Bu ne gosteriyor?' tek cumlelik aciklama.
 def bolum(ana, aciklama="", nedir=""):
-    """Bolum basligi; nedir: 'Bu ne gosteriyor?' tek cumlelik aciklama."""
+    """Bolum basligi. nedir: 'Bu ne gosteriyor?' tek cumlelik aciklama."""
     ac = f"<p>{kacis(aciklama)}</p>" if aciklama else ""
     nd = f"<p class='nedir' style='margin-top:8px'><b>Bu ne gösteriyor?</b> {kacis(nedir)}</p>" if nedir else ""
     st.html(f"<div class='bolum'><h2>{kacis(ana)}</h2>{ac}{nd}</div>")
 
 
+# Hucreleri hazir HTML olan tablo karti. sag_hizali: saga yaslanacak sutun numaralari.
+# yukseklik verilirse tablo bu yukseklikte kendi icinde kayar ve baslik satiri yapiskan kalir.
 def tablo_kart(baslik_metni, alt, basliklar, satirlar, sag_hizali=(), ad_sutunu=True, yukseklik=None):
     """HTML tablo karti. satirlar: hucre HTML dizeleri listesi (hazir kacislanmis)."""
+    # Baslik hucreleri.
     th = "".join(f"<th class='{'s' if i in sag_hizali else ''}'>{kacis(b)}</th>" for i, b in enumerate(basliklar))
+    # Govde satirlari: ilk sutun ad_sutunu ise kalin yazilir. Hucre metinleri onceden kacislanmis gelir.
     govde = ""
     for satir in satirlar:
         hc = ""
@@ -454,8 +497,10 @@ def tablo_kart(baslik_metni, alt, basliklar, satirlar, sag_hizali=(), ad_sutunu=
             f"<tbody>{govde}</tbody></table></div></div>")
 
 
+# Lojistik regresyon etki grafigi: isaretli etkiler orta cizginin sagina (hastalik yonu, turuncu) ya da soluna (hastalik yok yonu, teal) cizilir. Cubuk uzunlugu en buyuk mutlak etkiye gore oranlanir.
 def etki_grafigi(satirlar, sayfa, yukseklik):
     """satirlar: [(etiket, deger)] isaretli etki. Sagda turuncu (hastalik yonu), solda teal."""
+    # En buyuk mutlak etki: oranlamada payda. Hepsi sifirsa 1 alinir.
     en = max((abs(s[1]) for s in satirlar), default=1.0) or 1.0
     govde = ""
     for i, (et, d) in enumerate(satirlar):
@@ -466,6 +511,7 @@ def etki_grafigi(satirlar, sayfa, yukseklik):
             f"<div class='er gir' style='--i:{i}'><div class='ead'>{kacis(et)}</div><div class='ez'>"
             f"<div class='yarim sol'><div class='eb c0' data-id='el{i}' data-cb='{sol:.5f}'></div></div>"
             f"<div class='yarim sag'><div class='eb c1' data-id='er{i}' data-cb='{sag:.5f}'></div></div></div></div>")
+    # Etki grafigine ozel CSS: iki yarim cubuk alani, orta cizgi ve baslik satiri.
     css = """
     .er{display:grid;grid-template-columns:240px 1fr;column-gap:16px;align-items:center;min-height:36px}
     .ead{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -482,6 +528,7 @@ def etki_grafigi(satirlar, sayfa, yukseklik):
     h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
     .alt{font-size:13px;line-height:1.5;color:var(--t-soluk);margin-top:16px}
     """
+    # Grafik metni ve aciklama. Iframe icine kurulur.
     govde_t = ("<h3>Hangi özellik ne kadar etki etti?</h3>"
                "<div class='ust'><div></div><div><span class='l'>Hastalık yok</span>"
                "<span class='r'>Hastalık var</span></div></div><div class='liste'>" + govde + "</div>" +
@@ -490,8 +537,10 @@ def etki_grafigi(satirlar, sayfa, yukseklik):
     cerceve(govde_t, yukseklik, sayfa, css)
 
 
+# SVM cubugu: hastanin karar degeri, egitim hastalarindaki en buyuk mutlak degere gore olceklenip 0 ile 1 arasi bir konuma cevrilir. Orta cizgi karar sinirini gosterir.
 def svm_cubugu(deger, referans, sayfa, yukseklik):
-    """Sagliksiz/hasta taraflari olan tek olcek cubugu; hastanin konumu isaretlenir."""
+    """Hasta ve saglikli taraflari olan tek olcek cubugu, hastanin konumu isaretlenir."""
+    # Konum: karar degeri / referans, -1 ile 1 arasina kirpilir, 0 ile 1 araligina tasinir (0,5 = sinir).
     f = 0.5 + 0.5 * max(-1.0, min(1.0, deger / referans))
     sinif = "p1" if deger > 0 else "p0"
     etiket = "Hastalık var tarafı" if deger > 0 else "Hastalık yok tarafı"
@@ -504,6 +553,7 @@ def svm_cubugu(deger, referans, sayfa, yukseklik):
         "<div class='alt-etiket'><span>Hastalık yok tarafı</span><span>Sınır</span><span>Hastalık var tarafı</span></div>"
         "<div class='alt'>Sınıra uzaklık 0'a ne kadar yakınsa hasta o kadar sınırda demektir. "
         "Bu yöntem nedenini özellik özellik göstermez.</div>")
+    # SVM cubuguna ozel CSS: iki yari (teal ve turuncu), kesikli orta cizgi ve hastanin isareti.
     css = """
     h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
     .ol{position:relative;height:16px;margin:32px 0 8px;border-radius:999px;overflow:visible}
@@ -519,14 +569,17 @@ def svm_cubugu(deger, referans, sayfa, yukseklik):
     cerceve(govde, yukseklik, sayfa, css)
 
 
+# Random Forest ozellik onemi: en onemli ozellik en uzun cubuk olacak sekilde oranlanir, yanda gercek yuzde yazilir (tum model icin, hastaya ozel degil).
 def onem_listesi(satirlar, sayfa, yukseklik):
     """satirlar: [(ad, oran0_1)] genel ozellik onemi cubuklari."""
     govde = ""
+    # En buyuk onem: cubuk uzunlugunu oranlamak icin payda.
     en = max(f for _, f in satirlar)
     for i, (ad, f) in enumerate(satirlar):
         govde += (f"<div class='or gir' style='--i:{i}'><div class='oad'>{kacis(ad)}</div>"
                   f"<div class='iz'><div class='cb' data-id='on{i}' data-cb='{f / en:.5f}'></div></div>"
                   f"<div class='ov' data-sayi='{f * 100:.3f}' data-ond='0' data-on='%' data-id='onv{i}'>0</div></div>")
+    # Onem listesine ozel CSS: ad, cubuk ve yuzde icin uc sutunlu satir duzeni.
     css = """
     h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
     .or{display:grid;grid-template-columns:220px 1fr 56px;gap:16px;align-items:center;height:36px}
@@ -535,6 +588,7 @@ def onem_listesi(satirlar, sayfa, yukseklik):
     .iz{height:10px}
     .alt{font-size:13px;line-height:1.5;color:var(--t-soluk);margin-top:16px}
     """
+    # Baslik, cubuklar ve aciklama notu tek iframe icinde gosterilir.
     cerceve("<h3>En önemli 5 özellik (tüm model için)</h3><div style='height:12px'></div>" + govde +
             "<div class='alt'>Bu, modelin genel olarak hangi özelliklere çok baktığını gösterir, bu hastaya özel değildir. "
             "Yüzdeler toplam önemin payıdır.</div>", yukseklik, sayfa, css)
