@@ -91,10 +91,16 @@
     var i = yol.lastIndexOf("/sunum/");
     return i >= 0 ? yol.slice(0, i) : yol.replace(/\/[^\/]*$/, "");
   }
-  /* satirlari sarilan kod: devam satirlari girintiyle hizali (asili girinti) */
-  function satirHtml(ad, a, b, onek) {
-    var satirlar = DOSYALAR[ad], h = [];
+  /* satirlari sarilan kod: devam satirlari girintiyle hizali (asili girinti). gizle=true ise yorum ve docstring satirlari atlanir, ardisik bos satirlar teke iner */
+  var YORUM = JSON.parse(document.getElementById("yorum-verisi").textContent);
+  function satirHtml(ad, a, b, onek, gizle) {
+    var satirlar = DOSYALAR[ad], h = [], gk = {}, oncekiBos = true;
+    if (gizle) (YORUM[ad] || []).forEach(function (n) { gk[n] = true; });
     for (var i = a - 1; i < b; i++) {
+      if (gizle) {
+        if (gk[i + 1]) continue;
+        if (satirlar[i] === "") { if (oncekiBos) continue; oncekiBos = true; } else { oncekiBos = false; }
+      }
       var bos = (satirlar[i].match(/^ */) || [""])[0].length;
       var asili = Math.min(bos, 32) + 4;
       h.push('<div class="vs" id="' + onek + (i + 1) + '"><span class="no">' + (i + 1) + '</span><code style="padding-left:' + asili + 'ch;text-indent:-' + asili + 'ch">' + satirlar[i] + "</code></div>");
@@ -105,7 +111,7 @@
     var satirlar = DOSYALAR[ad];
     if (!satirlar) return;
     if (simdiki !== ad) {
-      govde.innerHTML = satirHtml(ad, 1, satirlar.length, "v");
+      govde.innerHTML = satirHtml(ad, 1, satirlar.length, "v", false);
       simdiki = ad;
     }
     govde.querySelectorAll(".vurgu").forEach(function (e) { e.classList.remove("vurgu"); });
@@ -126,7 +132,7 @@
     var cal = e.target.closest(".calistir");
     if (cal) {
       var pz = cal.closest(".ac").querySelector(".parca[data-iz]");
-      if (pz) { adimKapat(); izAc(pz.getAttribute("data-iz")); }
+      if (pz) izAc(pz.getAttribute("data-iz"));
       return;
     }
     var kb = e.target.closest(".kb");
@@ -148,7 +154,7 @@
         var kod = ac.querySelector(".t-kod");
         if (kod && !kod.firstChild) {
           var pr = lazy.split("|");
-          kod.innerHTML = satirHtml(pr[0], parseInt(pr[1], 10), parseInt(pr[2], 10), "t" + Math.random().toString(36).slice(2, 7));
+          kod.innerHTML = satirHtml(pr[0], parseInt(pr[1], 10), parseInt(pr[2], 10), "t" + Math.random().toString(36).slice(2, 7), true);
         }
       }
       ac.classList.add("acik");
@@ -164,7 +170,6 @@
       clearTimeout(ac._t);
       ac.classList.remove("tam");
       ac.classList.remove("acik");
-      if (adimliParca && ac.contains(adimliParca)) adimKapat();
     }
     d.setAttribute("aria-expanded", hedef ? "true" : "false");
     if (et) et.textContent = d.getAttribute(hedef ? "data-k" : "data-a");
@@ -179,8 +184,7 @@
   document.getElementById("gor-kapat").addEventListener("click", dosyaKapat);
   perde.addEventListener("click", dosyaKapat);
 
-  /* ---------- aciklama sutunu: satir ve madde iki yonlu vurgu ---------- */
-  var adimliParca = null, adimSira = 0;
+  /* ---------- aciklama sutunu: satir ve madde iki yonlu vurgu (uzerine gelince) ---------- */
   function odak(parca, i) {
     parca.classList.toggle("odak", i !== null);
     parca.querySelectorAll(".sat.ac").forEach(function (s) { s.classList.toggle("aktif", i !== null && s.getAttribute("data-i") === String(i)); });
@@ -188,76 +192,30 @@
   }
   document.querySelectorAll(".parca").forEach(function (p) {
     p.querySelectorAll(".sat.ac, .acik-sutun li").forEach(function (e) {
-      e.addEventListener("mouseenter", function () { if (!adimliParca) odak(p, e.getAttribute("data-i")); });
-      e.addEventListener("mouseleave", function () { if (!adimliParca) odak(p, null); });
+      e.addEventListener("mouseenter", function () { odak(p, e.getAttribute("data-i")); });
+      e.addEventListener("mouseleave", function () { odak(p, null); });
     });
-  });
-
-  /* ---------- adim adim modu ---------- */
-  function gorunur(el) {
-    var r = el.getBoundingClientRect();
-    return r.top >= 90 && r.bottom <= window.innerHeight - 50;
-  }
-  function adimGit(parca, i) {
-    var satirlar = parca.querySelectorAll(".sat.ac");
-    if (!satirlar.length) return;
-    adimSira = (i + satirlar.length) % satirlar.length;
-    odak(parca, adimSira);
-    var s = satirlar[adimSira];
-    var l = parca.querySelector('.acik-sutun li[data-i="' + adimSira + '"]');
-    parca.querySelector(".sayac").textContent = (adimSira + 1) + " / " + satirlar.length;
-    if (!gorunur(s) || !gorunur(l)) {
-      var r = s.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.4, behavior: azalt ? "auto" : "smooth" });
-    }
-  }
-  function adimKapat() {
-    if (!adimliParca) return;
-    adimliParca.classList.remove("adimli");
-    odak(adimliParca, null);
-    adimliParca.querySelector(".adim-denetim").hidden = true;
-    var d = adimliParca.querySelector(".adim-dugme");
-    d.classList.remove("acik-mod");
-    d.setAttribute("aria-pressed", "false");
-    adimliParca = null;
-  }
-  document.querySelectorAll(".parca").forEach(function (p) {
-    var dugme = p.querySelector(".adim-dugme");
-    var denetim = p.querySelector(".adim-denetim");
-    dugme.addEventListener("click", function () {
-      if (adimliParca === p) { adimKapat(); return; }
-      adimKapat();
-      adimliParca = p;
-      p.classList.add("adimli");
-      denetim.hidden = false;
-      dugme.classList.add("acik-mod");
-      dugme.setAttribute("aria-pressed", "true");
-      adimGit(p, 0);
-    });
-    p.querySelector(".onceki").addEventListener("click", function () { adimGit(p, adimSira - 1); });
-    p.querySelector(".sonraki").addEventListener("click", function () { adimGit(p, adimSira + 1); });
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (gor.classList.contains("acik")) { dosyaKapat(); return; }
       if (izAd) { izKapat(); return; }
-      if (adimliParca) { adimKapat(); return; }
       if (yedek) yedek.classList.remove("acik");
       return;
     }
-    if (!gor.classList.contains("acik") && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !/input|textarea/i.test((e.target.tagName || ""))) {
-      var yon = e.key === "ArrowRight" ? 1 : -1;
-      if (izAd) { e.preventDefault(); izGit(izSira + yon); }
-      else if (adimliParca) { e.preventDefault(); adimGit(adimliParca, adimSira + yon); }
+    if (!gor.classList.contains("acik") && izAd && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !/input|textarea/i.test((e.target.tagName || ""))) {
+      e.preventDefault();
+      izGit(izSira + (e.key === "ArrowRight" ? 1 : -1));
     }
   });
 
   /* ---------- "Calistir" izi: ortada pencere, gercek kod calistirilarak uretilmis degerler ---------- */
   var IZ = JSON.parse(document.getElementById("iz-verisi").textContent);
   var izpen = document.getElementById("izpen"), izperde = document.getElementById("iz-perde");
-  var izAd = null, izSira = 0;
+  var izAd = null, izSira = 0, izKip = "calistir", izVeri = null;
+  var izMaddeler = izpen.querySelector(".iz-sag");
   function izGit(i) {
-    var iz = IZ[izAd], adimlar = iz.adimlar;
+    var adimlar = izVeri.adimlar;
     izSira = (i + adimlar.length) % adimlar.length;
     var a = adimlar[izSira];
     izpen.querySelectorAll(".iz-kod .vs.vurgu").forEach(function (s) { s.classList.remove("vurgu"); });
@@ -269,28 +227,70 @@
       kutu.scrollTo({ top: Math.max(0, hedef), behavior: azalt ? "auto" : "smooth" });
     }
     document.getElementById("iz-sayac").textContent = (izSira + 1) + " / " + adimlar.length;
-    document.getElementById("iz-baslik").textContent = a.b;
-    var dg = document.getElementById("iz-deger");
-    dg.innerHTML = a.h;
-    izpen.querySelector(".iz-sag").scrollTop = 0;
+    if (izKip === "adim") {
+      izMaddeler.querySelectorAll("li").forEach(function (l, k) {
+        l.classList.toggle("aktif", k === izSira);
+        if (k === izSira) l.scrollIntoView({ block: "nearest", behavior: azalt ? "auto" : "smooth" });
+      });
+    } else {
+      document.getElementById("iz-baslik").textContent = a.b;
+      document.getElementById("iz-deger").innerHTML = a.h;
+      izMaddeler.scrollTop = 0;
+    }
   }
-  function izAc(ad) {
-    var iz = IZ[ad];
-    if (!iz) return;
-    izAd = ad;
-    izpen.querySelector(".dosya-adi").innerHTML = iz.ad + "<small>" + iz.yer + "</small>";
-    var h = [];
-    var oncekiBos = true;
-    iz.kod.forEach(function (r) {
+  function izKodYaz(satirlar) {
+    var h = [], oncekiBos = true;
+    satirlar.forEach(function (r) {
       if (r[2]) return;
       if (r[1] === "") { if (oncekiBos) return; oncekiBos = true; } else { oncekiBos = false; }
       var bos = r[1].length - r[1].replace(/^ +/, "").length, asili = bos + 4;
       h.push('<div class="vs" id="iz-s' + r[0] + '"><span class="no">' + r[0] + '</span><code style="padding-left:' + asili + 'ch;text-indent:-' + asili + 'ch">' + r[1] + "</code></div>");
     });
-    document.getElementById("iz-kod").innerHTML = h.join("");
+    return h.join("");
+  }
+  function izPencereAc(baslik, yer, kip) {
+    izKip = kip;
+    izpen.classList.toggle("adim-kip", kip === "adim");
+    izpen.setAttribute("aria-label", kip === "adim" ? "Adım adım kod" : "Çalıştırma izi");
+    izpen.querySelector(".dosya-adi").innerHTML = baslik + "<small>" + yer + "</small>";
     izpen.classList.add("acik");
     izperde.classList.add("acik");
     izpen.querySelector(".iz-sol").scrollTop = 0;
+  }
+  function izAc(ad) {
+    var iz = IZ[ad];
+    if (!iz) return;
+    izAd = ad; izVeri = iz;
+    izMaddeler.innerHTML = '<p class="iz-baslik" id="iz-baslik"></p><div class="iz-deger" id="iz-deger"></div>';
+    document.getElementById("iz-kod").innerHTML = izKodYaz(iz.kod);
+    izPencereAc(iz.ad, iz.yer, "calistir");
+    izGit(0);
+  }
+  /* "Adim adim": sayfadaki parcanin satirlari ve maddeleri pencereye kopyalanir (ek veri gerekmez) */
+  function adimAc(p) {
+    var sat = [], adimlar = [], maddeler = [];
+    p.querySelectorAll(".kod .sat").forEach(function (r) {
+      if (r.classList.contains("ayrac")) { sat.push([0, '<span class="atla">' + r.querySelector("code").textContent.replace(/,.*$/, "") + "</span>", 0]); return; }
+      var n = parseInt(r.getAttribute("data-n"), 10), c = r.querySelector("code");
+      var bos = (c.getAttribute("style").match(/padding-left:(\d+)ch/) || [0, 4])[1] - 4;
+      sat.push([n, c.innerHTML, 0, bos]);
+      if (r.classList.contains("ac")) adimlar.push({ n: n, i: parseInt(r.getAttribute("data-i"), 10) });
+    });
+    p.querySelectorAll(".acik-sutun li").forEach(function (l) { maddeler[parseInt(l.getAttribute("data-i"), 10)] = l.innerHTML; });
+    adimlar.sort(function (a, b) { return a.i - b.i; });
+    if (!adimlar.length) return;
+    var h = [];
+    sat.forEach(function (r) {
+      if (r[0] === 0) { h.push('<div class="vs ayrac"><span class="no"></span><code>' + r[1] + "</code></div>"); return; }
+      h.push('<div class="vs" id="iz-s' + r[0] + '"><span class="no">' + r[0] + '</span><code style="padding-left:' + (r[3] + 4) + 'ch;text-indent:-' + (r[3] + 4) + 'ch">' + r[1] + "</code></div>");
+    });
+    document.getElementById("iz-kod").innerHTML = h.join("");
+    izMaddeler.innerHTML = '<ol class="iz-maddeler">' + maddeler.map(function (m, k) { return '<li data-i="' + k + '">' + m + "</li>"; }).join("") + "</ol>";
+    var ac = p.closest(".ac"), ad = ac && ac.querySelector(".kd-ad, .oge-ad code");
+    var ilk = p.querySelector(".kod .sat:not(.ayrac)").getAttribute("data-n"), son = p.querySelector(".kod .sat:not(.ayrac):last-child");
+    var dosya = p.querySelector("figcaption .kb").getAttribute("data-d");
+    izAd = "adim"; izVeri = { adimlar: adimlar };
+    izPencereAc(ad ? ad.textContent : dosya, dosya + ":" + ilk + "-" + (son ? son.getAttribute("data-n") : ilk), "adim");
     izGit(0);
   }
   function izKapat() {
@@ -299,8 +299,10 @@
     izpen.classList.remove("acik");
     izperde.classList.remove("acik");
   }
-  document.querySelectorAll(".parca[data-iz]").forEach(function (p) {
-    p.querySelector(".iz-dugme").addEventListener("click", function () { adimKapat(); izAc(p.getAttribute("data-iz")); });
+  document.querySelectorAll(".parca").forEach(function (p) {
+    p.querySelector(".adim-dugme").addEventListener("click", function () { adimAc(p); });
+    var d = p.querySelector(".iz-dugme");
+    if (d) d.addEventListener("click", function () { izAc(p.getAttribute("data-iz")); });
   });
   document.getElementById("iz-onceki").addEventListener("click", function () { izGit(izSira - 1); });
   document.getElementById("iz-sonraki").addEventListener("click", function () { izGit(izSira + 1); });
