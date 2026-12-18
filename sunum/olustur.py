@@ -151,6 +151,25 @@ def docstring_satirlari(dosya):
     return kume
 
 
+_GIZLI = {}
+
+
+def gizli_satirlar(dosya):
+    """Yalnizca tam dosya penceresinde gorunen satirlar (1 tabanli): tek basina yorum satirlari ve docstring satirlari."""
+    if dosya in _GIZLI:
+        return _GIZLI[dosya]
+    satir = DOSYALAR[dosya]
+    if dosya.endswith(".py"):
+        kume = set(docstring_satirlari(dosya))
+        for t in tokenize.generate_tokens(io.StringIO("\n".join(satir) + "\n").readline):
+            if t.type == tokenize.COMMENT and not satir[t.start[0] - 1][:t.start[1]].strip():
+                kume.add(t.start[0])
+    else:
+        kume = {i + 1 for i, x in enumerate(satir) if yorum_satiri(x)}
+    _GIZLI[dosya] = kume
+    return kume
+
+
 def yukari_yorum(dosya, a):
     """a'nin hemen ustundeki yorum ve dekorator satirlarini kapsayacak sekilde baslangic satirini yukari ceker."""
     while a > 1 and (yorum_satiri(DOSYALAR[dosya][a - 2]) or DOSYALAR[dosya][a - 2].lstrip().startswith("@")):
@@ -217,12 +236,20 @@ def parca(dosya, araliklar, aciklamalar, iz=None):
     if isinstance(araliklar, tuple):
         araliklar = [araliklar]
     satir = DOSYALAR[dosya]
-    gosterilen = [(n, k) for k, (a, b) in enumerate(araliklar) for n in range(a, b + 1)]
+    gizli = gizli_satirlar(dosya)
+    gosterilen = []
+    for k, (a, b) in enumerate(araliklar):
+        for n in range(a, b + 1):
+            if n in gizli:
+                continue
+            if not satir[n - 1].strip() and gosterilen and not satir[gosterilen[-1][0] - 1].strip():
+                continue   # ardisik bos satirlar teke iner
+            gosterilen.append((n, k))
     while not satir[gosterilen[0][0] - 1].strip():
         gosterilen.pop(0)
     while not satir[gosterilen[-1][0] - 1].strip():
         gosterilen.pop()
-    kodlu = [j for j, (n, _) in enumerate(gosterilen) if satir[n - 1].strip() and not yorum_satiri(satir[n - 1])]
+    kodlu = [j for j, (n, _) in enumerate(gosterilen) if satir[n - 1].strip()]
     girinti = min(len(satir[n - 1]) - len(satir[n - 1].lstrip(" ")) for n, _ in gosterilen if satir[n - 1].strip())
 
     def sira_bul(aranan, son):
@@ -244,8 +271,8 @@ def parca(dosya, araliklar, aciklamalar, iz=None):
             iz_adimlari.append({"n": gosterilen[j][0], "b": adim["baslik"], "h": adim["html"]})
     satirlar, onceki = [], None
     for j, (n, k) in enumerate(gosterilen):
-        if onceki is not None and n - onceki[0] > 1:
-            atla = n - onceki[0] - 1
+        atla = sum(1 for m in range(onceki[0] + 1, n) if m not in gizli and satir[m - 1].strip()) if onceki is not None and k != onceki[1] else 0
+        if atla:
             satirlar.append(f'<div class="sat ayrac"><span class="im"></span><span class="no"></span>'
                             f'<code>{bag(dosya, onceki[0] + 1, n - 1, etiket=f"{atla} satır atlandı, tamamı için tıkla")}</code></div>')
         onceki = (n, k)
@@ -253,7 +280,7 @@ def parca(dosya, araliklar, aciklamalar, iz=None):
         im = f"<b>{i + 1}</b>" if i is not None else ""
         nit = f' data-i="{i}"' if i is not None else ""
         ham = satir[n - 1]
-        sinif = "sat" + (" ac" if i is not None else "") + (" yor" if yorum_satiri(ham) else "")
+        sinif = "sat" + (" ac" if i is not None else "")
         govde = ham[girinti:]
         bos = len(govde) - len(govde.lstrip(" "))
         # Cok derin hizalama girintileri (devam satirlari) ekranda 8 bosluga indirilir, gorunum dar kalmasin.
@@ -265,26 +292,21 @@ def parca(dosya, araliklar, aciklamalar, iz=None):
     maddeler = "".join(f'<li data-i="{i}"><b>{i + 1}</b><span>{re.sub(r"K-(NN|Means)", r'<span class="nb">K-\1</span>', guvenli(m))}</span></li>' for i, (_, m) in enumerate(aciklamalar))
     etiket = bag(dosya, gosterilen[0][0], gosterilen[-1][0])
     parca.son = (gosterilen[0][0], gosterilen[-1][0])
-    say = len(aciklamalar)
     iz_dugme, iz_ozn = "", ""
     if iz_adimlari:
         kod_satirlari = []
-        doc = docstring_satirlari(dosya)
         for n, _ in gosterilen:
             ham = satir[n - 1]
             bos = len(ham) - len(ham.lstrip(" "))
             gbos = (bos - girinti) if (bos - girinti) <= 20 else 8
             icerik = (" " * max(gbos, 0) + RENKLI[dosya][n - 1][bos:]) if ham.strip() else ""
-            kod_satirlari.append([n, icerik, 1 if (yorum_satiri(ham) or n in doc) else 0])
+            kod_satirlari.append([n, icerik, 0])
         IZLER.setdefault(iz, {"ad": IZ_BASLIK[iz], "yer": f"{dosya}:{gosterilen[0][0]}-{gosterilen[-1][0]}", "kod": kod_satirlari, "adimlar": iz_adimlari})
         iz_ozn = f' data-iz="{iz}"'
         iz_dugme = '<button class="dugme iz-dugme">Çalıştır</button>'
     return (f'<figure class="parca"{iz_ozn}><figcaption>{etiket}'
             f'<span class="ipucu">Satırın ya da maddenin üzerine gelin</span><div class="araclar">'
-            f'<span class="adim-denetim" hidden><button class="dugme kare onceki" aria-label="Önceki adım">{OK_SVG % "M15 5l-7 7 7 7"}</button>'
-            f'<span class="sayac">1 / {say}</span>'
-            f'<button class="dugme kare sonraki" aria-label="Sonraki adım">{OK_SVG % "M9 5l7 7-7 7"}</button></span>'
-            f'<button class="dugme adim-dugme" aria-pressed="false">Adım adım</button>{iz_dugme}'
+            f'<button class="dugme adim-dugme">Adım adım</button>{iz_dugme}'
             f'</div></figcaption><div class="parca-govde"><div class="kod">{"".join(satirlar)}</div>'
             f'<div class="acik-sutun"><div class="ust"><h4>Ne yapıyor</h4><ol>{maddeler}</ol></div></div></div></figure>')
 
@@ -1592,6 +1614,7 @@ def sayfa():
     css = kok_css + (SUNUM / "varliklar" / "stil.css").read_text(encoding="utf-8")
     js = (SUNUM / "varliklar" / "betik.js").read_text(encoding="utf-8")
     dosya_json = json.dumps(RENKLI, ensure_ascii=False).replace("</", "<\\/")
+    yorum_json = json.dumps({d: sorted(gizli_satirlar(d)) for d in DOSYALAR}).replace("</", "<\\/")
     grafik_json = json.dumps(GRAFIKLER, ensure_ascii=False).replace("</", "<\\/")
     iz_json = json.dumps(IZLER, ensure_ascii=False).replace("</", "<\\/")
     ilk_tema = ('<script>(function(){var t=null;try{t=localStorage.getItem("sunum-tema")}catch(e){}'
@@ -1629,6 +1652,7 @@ def sayfa():
 <div class="iz-icerik"><div class="iz-sol"><div class="iz-kod" id="iz-kod"></div></div><div class="iz-sag"><p class="iz-baslik" id="iz-baslik"></p><div class="iz-deger" id="iz-deger"></div></div></div>
 <footer class="iz-alt"><button class="dugme kare" id="iz-onceki" aria-label="Önceki adım">{OK_SVG % "M15 5l-7 7 7 7"}</button><span class="iz-sayac" id="iz-sayac">1 / 1</span><button class="dugme kare" id="iz-sonraki" aria-label="Sonraki adım">{OK_SVG % "M9 5l7 7-7 7"}</button></footer></aside>
 <script type="application/json" id="dosya-verisi">{dosya_json}</script>
+<script type="application/json" id="yorum-verisi">{yorum_json}</script>
 <script type="application/json" id="grafik-verisi">{grafik_json}</script>
 <script type="application/json" id="iz-verisi">{iz_json}</script>
 <script>
