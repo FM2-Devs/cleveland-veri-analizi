@@ -12,14 +12,17 @@ from kaynak.degerlendirme import capraz_dogrula
 from kaynak.knn import SECILEN_PARAMETRELER, en_iyi_knn_modeli, knn_hatti
 from kaynak.veri import ozellik_adlari
 
+# Denenen sadelestirme secenekleri: yok, ozellik secimi (iki olcutle) ve PCA.
 SADE = [None, ("secim", 8), ("secim", 8, "mutual_info"), ("pca", 5)]
 
 
+# Veri yuklemesi modul basina bir kez yapilir (testleri hizlandirir).
 @pytest.fixture(scope="module")
 def xy():
     return veri.yukle_veri()
 
 
+# Her sadelestirme, olcekleme ve kodlama kombinasyonu icin hat dogru adimlarla kurulur, calisir ve eksik deger birakmaz.
 @pytest.mark.parametrize("sade,olceksiz,kodlama",
                          list(itertools.product(SADE, [False, True],
                                                 ["onehot", "ordinal"])))
@@ -41,6 +44,7 @@ def test_her_kombinasyon_kurulur_ve_calisir(xy, sade, olceksiz, kodlama):
     assert not np.isnan(Z).any()
 
 
+# Gecersiz sadelestirme ya da kodlama secenegi acik bir hata verir.
 def test_gecersiz_secenekler():
     with pytest.raises(ValueError):
         knn_hatti(sadelestirme=("baska", 3))
@@ -50,6 +54,7 @@ def test_gecersiz_secenekler():
         knn_hatti(kodlama="x", olceklemesiz=True)
 
 
+# Yardimci adim: kendinden sonraki adima giren egitim verisini kaydeder, sizinti testlerinde kullanilir.
 class _Gozcu(BaseEstimator, TransformerMixin):
     """Kendinden sonraki adima giren fit verisini kaydeden saydam adim."""
 
@@ -64,6 +69,7 @@ class _Gozcu(BaseEstimator, TransformerMixin):
         return X
 
 
+# Yardimci: yalniz test satirlarinin ozelligini ve etiketini bozar, egitim satirlari ayni kalir.
 def _bozulmus_kopya(X, y, test_ind, tohum=0):
     """Yalniz test satirlarinin ozelliklerini ve etiketlerini bozar."""
     rs = np.random.RandomState(tohum)
@@ -75,11 +81,13 @@ def _bozulmus_kopya(X, y, test_ind, tohum=0):
     return X2, y2
 
 
+# Yardimci: capraz dogrulamanin ilk katmaninin egitim ve test indekslerini verir.
 def _bolme(X, y):
     kat = RepeatedStratifiedKFold(n_splits=5, n_repeats=1, random_state=42)
     return next(iter(kat.split(X, y)))
 
 
+# Ozellik secimi ve PCA, capraz dogrulamada yalnizca egitim bolumunde ogrenilir, test satirlari bu adima girmez (sizinti yok).
 @pytest.mark.parametrize("sade", [("secim", 8), ("secim", 8, "mutual_info"),
                                   ("pca", 5)])
 def test_sec_ve_pca_fit_verisi_yalniz_egitim_bolumudur(xy, sade):
@@ -105,6 +113,7 @@ def test_sec_ve_pca_fit_verisi_yalniz_egitim_bolumudur(xy, sade):
     assert not np.allclose(kayit.mean(axis=0), tum.mean(axis=0))
 
 
+# Yalniz test satirlari ve etiketleri bozulursa secim ve PCA ayni kalir, egitim satirlari bozulursa degisir (olcut sizintiyi yakalayabilir).
 @pytest.mark.parametrize("sade", [("secim", 8), ("secim", 8, "mutual_info"),
                                   ("pca", 5)])
 def test_test_bolumunu_ve_etiketini_bozmak_ogrenileni_degistirmez(xy, sade):
@@ -135,6 +144,7 @@ def test_test_bolumunu_ve_etiketini_bozmak_ogrenileni_degistirmez(xy, sade):
     assert not (np.array_equal(a1, c1) and np.allclose(a2, c2))
 
 
+# Ozellik secimi skorlari egitim etiketlerinden gelir, test etiketlerinin cevrilmesi onu etkilemez.
 def test_secim_egitim_etiketlerine_dayanir_test_etiketi_kullanilmaz(xy):
     X, y = xy
     tr, te = _bolme(X, y)
@@ -156,6 +166,7 @@ def test_secim_egitim_etiketlerine_dayanir_test_etiketi_kullanilmaz(xy):
     assert not np.allclose(temel, skorlar(y_tr))
 
 
+# PCA yalnizca egitim bolumunde ogrenilir, tahmin sirasinda bilesenler degismez ve tum veriyle ogrenilenden farklidir.
 def test_pca_yalniz_egitimde_fit_edilir(xy):
     X, y = xy
     Xe, ye = X.iloc[:200], y.iloc[:200]
@@ -176,6 +187,7 @@ def test_pca_yalniz_egitimde_fit_edilir(xy):
             or not np.allclose(tam["pca"].components_, bilesen))
 
 
+# Olceklemesiz hat olcekleme yapmaz (ham olcek korunur) ama doldurmayi egitim istatistikleriyle yine yapar.
 def test_olceklemesiz_olcekleme_yapmaz_doldurma_yapar(xy):
     X, y = xy
     m = knn_hatti(olceklemesiz=True).fit(X, y)
@@ -197,6 +209,7 @@ def test_olceklemesiz_olcekleme_yapmaz_doldurma_yapar(xy):
     assert Z[j, thal_sutunlari].sum() == 1.0   # en sik duzeyin one-hot'u
 
 
+# Nihai model fit edilmemis gelir, secilen parametreleri tasir ve sectigi kodlamayla tutarlidir.
 def test_en_iyi_model_fit_edilmemis_ve_tutarli(xy):
     X, y = xy
     m = en_iyi_knn_modeli()
@@ -220,6 +233,7 @@ def test_en_iyi_model_fit_edilmemis_ve_tutarli(xy):
     assert m.fit(X, y).predict(X).shape == (len(X),)
 
 
+# Ayni tohumla capraz dogrulama iki calistirmada birebir ayni sonucu verir (tekrar uretilebilirlik).
 def test_tohum_sabit_ayni_sonuc(xy):
     X, y = xy
     kat = RepeatedStratifiedKFold(n_splits=5, n_repeats=2, random_state=42)

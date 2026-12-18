@@ -18,15 +18,19 @@ from kaynak.kmeans import (SECILEN_PARAMETRELER, KumeEtiketSiniflandirici,
                            kmeans_hatti, kume_tahmin_siniflandirici,
                            tohum_kararliligi)
 
+# Denenen sadelestirme secenekleri: yok ya da 2 ve 3 bilesenli PCA.
 SADE = [None, ("pca", 2), ("pca", 3)]
+# Ozellik kumesi: yalnizca surekli ozellikler ya da tumu (kategorikler one-hot ile).
 OZ = ["surekli", "tumu"]
 
 
+# Veri yuklemesi modul basina bir kez yapilir (testleri hizlandirir).
 @pytest.fixture(scope="module")
 def xy():
     return veri.yukle_veri()
 
 
+# Her sadelestirme ve ozellik kumesi kombinasyonunda hat dogru adimlarla kurulur, uc kume uretir ve capraz dogrulamada gecerli skorlar verir.
 @pytest.mark.parametrize("sade,oz", list(itertools.product(SADE, OZ)))
 def test_her_kombinasyon_kurulur_ve_calisir(xy, sade, oz):
     X, y = xy
@@ -44,6 +48,7 @@ def test_her_kombinasyon_kurulur_ve_calisir(xy, sade, oz):
     assert tablo.roc_auc.between(0, 1).all()
 
 
+# Gecersiz ozellik kumesi ya da K-Means icin desteklenmeyen sadelestirme acik bir hata verir.
 def test_gecersiz_secenekler():
     with pytest.raises(ValueError):
         kmeans_hatti(ozellikler="x").fit(veri.yukle_veri()[0])
@@ -52,6 +57,7 @@ def test_gecersiz_secenekler():
 
 
 # ---- Sizinti: kumeleme etiketi kullanmaz --------------------------------
+# Kumeleme etiket kullanmaz: etiketler karistirilsa bile merkezler ve atamalar ayni kalir, yalnizca kume-etiket eslesmesi degisir.
 def test_kumeleme_etikete_bagimsiz(xy):
     X, y = xy
     rng = np.random.RandomState(0)
@@ -67,6 +73,7 @@ def test_kumeleme_etikete_bagimsiz(xy):
     np.testing.assert_array_equal(p.predict(X), q.predict(X))
 
 
+# Yardimci mutant: merkezleri egitim ve test verisiyle birlikte ogrenir (kasitli sizinti), olcutun duyarliligini gostermek icin.
 class _SizintiliSiniflandirici(BaseEstimator):
     """Kasitli sizinti (mutasyon): merkezleri egitim+test ile ogrenir."""
 
@@ -83,6 +90,7 @@ class _SizintiliSiniflandirici(BaseEstimator):
         return self.model_.predict(X)
 
 
+# Yardimci: yalnizca egitim satirlarindan bagimsiz ogrenilen referans donusum, uretim hattiyla karsilastirmak icin.
 def _referans_donusum(Xe, sade, oz):
     """Bagimsiz referans: yalnizca egitim satirlarindan ogrenilen donusum."""
     from sklearn.decomposition import PCA
@@ -95,12 +103,10 @@ def _referans_donusum(Xe, sade, oz):
                        else on.transform(Xq))
 
 
+# Uretim hattindaki doldurma, olcekleme, PCA, merkezler ve kume-etiket eslesmesi yalnizca egitim satirlarindan ogrenilir (sizinti yok).
 @pytest.mark.parametrize("sade,oz", list(itertools.product(SADE, OZ)))
 def test_uretim_hatti_yalnizca_egitimden_ogrenir(xy, sade, oz):
-    """Uretim hattinin ogrendigi doldurma/olcekleme/PCA/merkez/esleme, yalnizca
-    egitim satirlarindan bagimsiz hesaplananla ayni olmali. Hat egitim disindaki
-    satirlarla (ornegin tum veriyle) kurulmus olsaydi donusum ve merkezler
-    farkli cikar ve bu test duser."""
+    """Uretim hattinin ogrendigi doldurma/olcekleme/PCA/merkez/esleme, yalnizca egitim satirlarindan bagimsiz hesaplananla ayni olmali. Hat egitim disindaki satirlarla (ornegin tum veriyle) kurulmus olsaydi donusum ve merkezler farkli cikar ve bu test duser."""
     from sklearn.cluster import KMeans
     X, y = xy
     egitim, test = np.arange(0, 200), np.arange(200, 303)
@@ -118,6 +124,7 @@ def test_uretim_hatti_yalnizca_egitimden_ogrenir(xy, sade, oz):
     np.testing.assert_allclose(m["kume"].kume_orani_, oran)
 
 
+# Egitim satirlari bozulunca ogrenilenler degisir, test satirlari ve etiketleri bozulunca degismez.
 def test_egitim_satirlari_bozulunca_ogrenilen_degisir_test_bozulunca_degismez(xy):
     X, y = xy
     egitim, test = np.arange(0, 200), np.arange(200, 303)
@@ -143,9 +150,9 @@ def test_egitim_satirlari_bozulunca_ogrenilen_degisir_test_bozulunca_degismez(xy
     assert not np.allclose(oran, temel[2])
 
 
+# Yalnizca testin kendi duyarliligini gosterir: test verisiyle kurulan sizintili surum merkezleri degistirir, yani olcut sizintiyi gorebilir.
 def test_olcut_duyarliligi_kendi_sizintili_mutantimiz(xy):
-    """Yalnizca testin kendi duyarliligini gosterir (uretim kodunu sinamaz):
-    test icinde yazilmis sizintili bir surum merkezleri degistirir."""
+    """Yalnizca testin kendi duyarliligini gosterir (uretim kodunu sinamaz): test icinde yazilmis sizintili bir surum merkezleri degistirir."""
     X, y = xy
     egitim, test = np.arange(0, 200), np.arange(200, 303)
     Z = clone(kmeans_hatti(k=3).named_steps["on"]).fit(X.iloc[egitim])
@@ -157,6 +164,7 @@ def test_olcut_duyarliligi_kendi_sizintili_mutantimiz(xy):
     assert fark > 1e-3
 
 
+# Yardimci adim: kendinden sonraki adima giren egitim satirlarinin indekslerini kaydeder.
 class _Gozcu(BaseEstimator, TransformerMixin):
     """Kendinden sonraki adima giren fit verisinin indekslerini kaydeder."""
 
@@ -171,6 +179,7 @@ class _Gozcu(BaseEstimator, TransformerMixin):
         return X
 
 
+# Yardimci mutant: fit sirasinda tum veriyi ilk adima verir (kasitli sizinti).
 class _SizintiliHat(Pipeline):
     """Mutasyon: fit'te ilk adima tum veriyi verir."""
     tum_X = None
@@ -181,6 +190,7 @@ class _SizintiliHat(Pipeline):
                                                        - len(y), int)]))
 
 
+# Hatta fit yalnizca egitim satirlarini gorur, test satirlari hic girmez. Sizintili surumde gozcu bunu yakalar.
 def test_fit_yalnizca_egitim_satirlarini_gorur_gozcu(xy):
     X, y = xy
     egitim, test = np.arange(0, 200), np.arange(200, 303)
@@ -200,6 +210,7 @@ def test_fit_yalnizca_egitim_satirlarini_gorur_gozcu(xy):
 
 
 # ---- Tohum, secilen model, kenar durumlar ----------------------------------
+# Ayni tohumla K-Means ve ic olcut tablosu iki calistirmada birebir ayni sonucu verir.
 def test_tohum_sabit(xy):
     X, _ = xy
     a = kmeans_hatti(k=4, ozellikler="tumu").fit(X).predict(X)
@@ -210,6 +221,7 @@ def test_tohum_sabit(xy):
     pd.testing.assert_frame_equal(ic1, ic2)
 
 
+# Nihai K-Means modeli fit edilmemis gelir, secilen K ve n_init degerlerini ve sabit tohumu tasir.
 def test_en_iyi_model_fit_edilmemis_ve_tutarli():
     m = en_iyi_kmeans_modeli()
     assert not hasattr(m.named_steps["kmeans"], "cluster_centers_")
@@ -220,6 +232,7 @@ def test_en_iyi_model_fit_edilmemis_ve_tutarli():
                                         is not None)
 
 
+# Kume tabanli siniflandiricinin olasiliklari 0 ile 1 arasindadir, satir toplami 1'dir ve sinif tahmini olasilikla tutarlidir.
 def test_predict_proba_aralik_ve_tutarlilik(xy):
     X, y = xy
     m = kume_tahmin_siniflandirici(k=4).fit(X, y)
@@ -230,6 +243,7 @@ def test_predict_proba_aralik_ve_tutarlilik(xy):
     np.testing.assert_array_equal(m.predict(X), (p[:, 1] > 0.5).astype(int))
 
 
+# Egitim etiketleri tek sinifsa model cokmez, hep o sinifi tahmin eder.
 def test_tek_sinifli_egitim_cokmez(xy):
     X, _ = xy
     m = kume_tahmin_siniflandirici(k=3).fit(X, np.ones(len(X), int))
@@ -237,6 +251,7 @@ def test_tek_sinifli_egitim_cokmez(xy):
     assert (m.predict_proba(X)[:, 1] == 1).all()
 
 
+# Ayni noktalardan olusan (bos ya da birlesen kume olusturan) veride model cokmez, olasiliklar gecerli kalir.
 def test_bos_kume_ve_esitlik_cokmez():
     # Ayni noktalar: KMeans bos/birlesik kume uyarisi verebilir, cokmemeli.
     Z = np.zeros((6, 2))
@@ -249,12 +264,14 @@ def test_bos_kume_ve_esitlik_cokmez():
     assert set(m.predict(Z)) <= {0, 1}
 
 
+# K verilmediginde en uygun K yalnizca egitim satirlarindan secilir.
 def test_ic_secilen_k_egitimden(xy):
     X, y = xy
     m = kume_tahmin_siniflandirici(k=None).fit(X.iloc[:150], y.iloc[:150])
     assert m["kume"].k_secilen_ in range(2, 11)
 
 
+# Yardimci olcut ve kararlilik fonksiyonlari: ic olcut tablosu, dis olcutler (ARI, saflik), tohum ve bootstrap kararliligi beklenen bicimde calisir.
 def test_yardimcilar(xy):
     X, y = xy
     Z = kmeans_hatti(k=2).fit(X)[:-1].transform(X)
