@@ -24,6 +24,8 @@ sys.path.insert(0, str(KOK))
 
 # Dosya adlarinin baglandigi GitHub taban adresi (tek yerde durur).
 GITHUB_TABAN = "https://github.com/FM2-Devs/cleveland-veri-analizi/blob/main/"
+# Cevrimici panelin adresi (Streamlit Community Cloud).
+PANEL_ADRESI = "https://cleveland-data-analysis.streamlit.app/"
 
 # Sayfada gorunmemesi gereken karakterler: kodlanmis (sayisal varlik) olarak yazilir, ekranda ayni gorunur. Betikte kacis kodu olarak tutulur.
 YASAK = set("\u00b7\u2014\u2013\u2022\u2026\u2192\u2190\u2191\u2193\u2713\u2714\u2605\u00b1")
@@ -1372,9 +1374,12 @@ def bolum7():
         '<div class="kart gir panel-kart"><div class="panel-sol"><h4>Panel ne yapıyor</h4>'
         '<p>Hasta bilgileri elle girilir, dört yöntem (K-NN, lojistik regresyon, Random Forest, SVM) tahmini ve nedenini gösterir. K-NN seçiliyken en yakın hastalar tabloda görünür, PDF rapordan okuma da var.</p>'
         '<p class="uyari-metin" style="margin:0">Panelde gösterilen tahmin başarı kestirimi değildir. Modeller yalnızca tahmin göstermek için tüm veride eğitilir.</p></div>'
-        '<div class="panel-sag komut-kart"><h4>Nasıl başlatılır</h4>'
+        '<div class="panel-sag komut-kart"><h4>Çevrimiçi aç</h4>'
+        f'<p style="margin-top:12px"><a class="dugme birincil" href="{PANEL_ADRESI}" target="_blank" rel="noopener">Paneli çevrimiçi aç</a></p>'
+        '<p class="alt">Ücretsiz sunucu uykudaysa ilk açılış bir dakika kadar sürebilir.</p>'
+        '<h4 style="margin-top:20px">Yerelde başlat (internetsiz sunum)</h4>'
         f'<div class="kopya-satir"><code class="komut" id="komut-panel">{komut}</code><button class="dugme" data-kopyala="komut-panel">Kopyala</button></div>'
-        '<p style="margin-top:20px"><a class="dugme birincil" href="http://localhost:8501" target="_blank" rel="noopener">http://localhost:8501 adresini aç</a></p></div></div>')
+        '<p style="margin-top:20px"><a class="dugme" href="http://localhost:8501" target="_blank" rel="noopener">http://localhost:8501 adresini aç</a></p></div></div>')
     return bolum("s8", "Panel demosu", "Aynı modelleri bir panelde, en yakın komşularıyla birlikte gösterdik.", govde, no=8)
 
 
