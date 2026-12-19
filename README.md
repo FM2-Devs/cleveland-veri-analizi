@@ -7,6 +7,7 @@ UCI Heart Disease veri setinin Cleveland alt kümesi (303 kayıt, 13 özellik ve
 ## Çevrimiçi
 
 - Sunum sitesi (GitHub Pages): https://fm2-devs.github.io/cleveland-veri-analizi/ Sitedeki dosya adları ve kod pencereleri bu depodaki ilgili dosyaya bağlanır.
+- Panel (Streamlit Community Cloud): https://cleveland-data-analysis.streamlit.app/ Ücretsiz sunucu uykudaysa ilk açılış bir dakika kadar sürebilir.
 - Panel Streamlit Community Cloud'da yayınlanır: giriş dosyası `panel/app.py`, Python 3.12 (Advanced settings bölümünden seçilir). Bulut, `panel/requirements.txt` dosyasındaki sabit sürümleri kurar; tema ayarı kökteki `.streamlit/config.toml` dosyasından okunur.
 
 ## Kurulum
