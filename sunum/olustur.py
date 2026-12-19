@@ -22,6 +22,9 @@ SUNUM = Path(__file__).resolve().parent
 KOK = SUNUM.parent
 sys.path.insert(0, str(KOK))
 
+# Dosya adlarinin baglandigi GitHub taban adresi (tek yerde durur).
+GITHUB_TABAN = "https://github.com/FM2-Devs/cleveland-veri-analizi/blob/main/"
+
 # Sayfada gorunmemesi gereken karakterler: kodlanmis (sayisal varlik) olarak yazilir, ekranda ayni gorunur. Betikte kacis kodu olarak tutulur.
 YASAK = set("\u00b7\u2014\u2013\u2022\u2026\u2192\u2190\u2191\u2193\u2713\u2714\u2605\u00b1")
 
@@ -207,6 +210,24 @@ def bag(dosya, a=None, b=None, etiket=None, ara=None):
     return f'<a class="kb" href="#" data-d="{dosya}"{ozn}>{guvenli(ad)}</a>'
 
 
+def gh_url(dosya, a=None, b=None):
+    """Dosyanin GitHub sayfasi; satir araligi biliniyorsa #L<a>-L<b> eklenir."""
+    son = ""
+    if a:
+        son = f"#L{a}" + (f"-L{b}" if b and b != a else "")
+    return GITHUB_TABAN + dosya + son
+
+
+def gh_dugme(dosya, a=None, b=None, etiket="GitHub'da aç"):
+    """Dosyayi GitHub'da yeni sekmede acan dugme."""
+    return f'<a class="dugme gh-dugme" href="{gh_url(dosya, a, b)}" target="_blank" rel="noopener">{guvenli(etiket)}</a>'
+
+
+def gh_ad(dosya, a=None, b=None):
+    """Dosya adini GitHub'a baglanan kod metni olarak yazar."""
+    return f'<a class="gh-ad" href="{gh_url(dosya, a, b)}" target="_blank" rel="noopener"><code>{dosya}</code></a>'
+
+
 # --------------------------------------------------------------------------
 # Kod parcasi (aciklamali): kodda yorum satirlari gizli, aciklama sagdaki sutunda elle yazilmis kisa metindir
 # --------------------------------------------------------------------------
@@ -306,7 +327,7 @@ def parca(dosya, araliklar, aciklamalar, iz=None):
         iz_dugme = '<button class="dugme iz-dugme">Çalıştır</button>'
     return (f'<figure class="parca"{iz_ozn}><figcaption>{etiket}'
             f'<span class="ipucu">Satırın ya da maddenin üzerine gelin</span><div class="araclar">'
-            f'<button class="dugme adim-dugme">Adım adım</button>{iz_dugme}'
+            f'<button class="dugme adim-dugme">Adım adım</button>{iz_dugme}{gh_dugme(dosya, gosterilen[0][0], gosterilen[-1][0])}'
             f'</div></figcaption><div class="parca-govde"><div class="kod">{"".join(satirlar)}</div>'
             f'<div class="acik-sutun"><div class="ust"><h4>Ne yapıyor</h4><ol>{maddeler}</ol></div></div></div></figure>')
 
@@ -384,7 +405,9 @@ def puan(x):
 
 
 def kaynak_satiri(*dosyalar, ek=""):
-    metin = ", ".join(f"<code>{d}</code>" for d in dosyalar)
+    # Yalnizca dosya adi verilenler, ilk dosyanin klasorunde sayilir.
+    klasor = dosyalar[0].rsplit("/", 1)[0] + "/" if "/" in dosyalar[0] else ""
+    metin = ", ".join(gh_ad(d if "/" in d else klasor + d) for d in dosyalar)
     return f'<p class="kaynak gir">Kaynak: {metin}. {ek}</p>'
 
 
@@ -1281,7 +1304,7 @@ def bolum4():
                f'<div class="sayi-kart sade"><div class="b" data-say="{perm_p}" data-ond="4">0</div><div class="a">permütasyon p: tesadüfle açıklanması çok zor</div></div>'
                '<div class="kart sonuc-kart"><p class="sonuc-cumle"><b>Kümeler hastalıkla yalnızca kısmen örtüşüyor.</b> Bu bir bulgudur, eksiklik değildir. K-Means burada keşif aracıdır.</p></div></div>')
     alt = (f'<p class="alt gir">K={KM_SEC["k"]}, etiket kullanılmadan iç ölçüt silhouette ile seçildi (2 ile 10 arasında en yüksek). '
-           f'Seçim {bag("kaynak/kmeans.py", ara=chr(34) + "k" + chr(34) + ": " + str(KM_SEC["k"]), etiket="kaynak/kmeans.py")} dosyasındaki sabitte yazılı.</p>')
+           f'Seçim {bag("kaynak/kmeans.py", ara=chr(34) + "k" + chr(34) + ": " + str(KM_SEC["k"]), etiket="kaynak/kmeans.py")} ({gh_dugme("kaynak/kmeans.py", bul("kaynak/kmeans.py", chr(34) + "k" + chr(34) + ": " + str(KM_SEC["k"])), etiket="GitHub")}) dosyasındaki sabitte yazılı.</p>')
     govde = (alt + artieksi(arti, eksi) + '<div class="bosluk"></div>'
              + kod_bolumde("kaynak/kmeans.py", "kmeans_hatti", "Hat yalnızca X ile kurulur, hastalık etiketi kümelemeye hiç girmez.", kp_kmeans)
              + '<div class="iki-oran gir">' + pca_html + sayilar + "</div>"
@@ -1296,7 +1319,7 @@ def bolum5():
         + grafik_karti("g5", karsilastirma_grafigi())
         + '<div class="bosluk"></div>'
         + kod_bolumde("kaynak/modeller.py", "IZGARALAR", "Her modelin ayarı yalnızca iç döngüde ve aynı iki kodlama seçeneğiyle seçilir. Izgara boyutları eşit değildir.", kp_izgara)
-        + f'<p class="kaynak gir">Kaynak: <code>sonuclar/karsilastirma/karsilastirma_tablo.csv</code>. {N_HASTA} hasta, {CV_KAT * CV_TEKRAR} dış katman, tohum {TOHUM}. '
+        + f'<p class="kaynak gir">Kaynak: {gh_ad("sonuclar/karsilastirma/karsilastirma_tablo.csv")}. {N_HASTA} hasta, {CV_KAT * CV_TEKRAR} dış katman, tohum {TOHUM}. '
           f'K-Means doğruluğu etiketsiz kümelerden hesaplanır: K eğitimde seçilince {yuzde(float(TABLO["K-Means (K eğitimde)"]["dogruluk_ort"]))}, K=2 sabit alınınca {yuzde(float(TABLO["K-Means (K sabit)"]["dogruluk_ort"]))}.</p>'
     )
     return bolum("s6", "Avantajlı mı", "K-NN, diğer modellerden daha iyi çıkmadı ama çoğunluk tabanından açıkça iyi.", govde, no=6)
@@ -1463,7 +1486,7 @@ def yedek_y3():
                '<li><span>Testleri çalıştır: <code>.venv/bin/python -m pytest testler -q</code></span></li>'
                '<li><span>Defterleri yeniden çalıştır ve sonuç dosyalarını karşılaştır.</span></li></ol>')
     icerik = (
-        f'<p class="alt gir">Sürümler tek tek sabitlendi ({bag("requirements.txt", 1, len(req), etiket="requirements.txt")}), sonucu etkileyen her varsayılan kodda açık yazıldı ve bir test bunu denetliyor (<a href="#testler">Testler</a>).</p>'
+        f'<p class="alt gir">Sürümler tek tek sabitlendi ({bag("requirements.txt", 1, len(req), etiket="requirements.txt")}, {gh_ad("requirements.txt", 1, len(req))}), sonucu etkileyen her varsayılan kodda açık yazıldı ve bir test bunu denetliyor (<a href="#testler">Testler</a>).</p>'
         '<div class="izgara u2 gir"><div class="kart tablo-kart"><p class="tablo-baslik">Bazı sabit sürümler</p>'
         + tablo(["Paket", "Sürüm"], [[s.split("==")[0], s.split("==")[1]] for s in ana]) + '</div>'
         '<div class="kart"><p class="tablo-baslik">Sürüm değişirse ne yapılır</p>' + adimlar + "</div></div>"
@@ -1504,13 +1527,13 @@ def bolum_kod():
     gruplar, onceki = "", None
     for dosya, ad, gorev, kurucu, iz in KAYNAK_OGELERI:
         if dosya != onceki:
-            gruplar += (f'<div class="dosya-bas gir"><b>{bag(dosya, etiket=dosya)}</b><span>{GOREVLER[dosya]}</span></div>')
+            gruplar += (f'<div class="dosya-bas gir"><b>{bag(dosya, etiket=dosya)}</b><span>{GOREVLER[dosya]}</span>{gh_dugme(dosya)}</div>')
             onceki = dosya
         figur = kurucu()
         a, b = parca.son
         calistir = '<button class="dugme calistir">Çalıştır</button>' if iz else ""
         gruplar += (f'<div class="ac oge gir"><div class="oge-ust"><div class="oge-ad"><code>{ad}</code><span>{gorev}</span></div>'
-                    f'<div class="oge-dugmeler">{ac_dugme("Kodu göster", "Kodu gizle")}{calistir}{bag(dosya, a, b, etiket="Pencerede aç").replace(chr(34) + "kb" + chr(34), chr(34) + "kb dugme-kb" + chr(34))}</div></div>'
+                    f'<div class="oge-dugmeler">{ac_dugme("Kodu göster", "Kodu gizle")}{calistir}{bag(dosya, a, b, etiket="Pencerede aç").replace(chr(34) + "kb" + chr(34), chr(34) + "kb dugme-kb" + chr(34))}{gh_dugme(dosya, a, b)}</div></div>'
                     f'<div class="ac-kutu"><div class="ac-ic">{figur}</div></div></div>')
     return bolum("kod", "Kaynak", "Hocaya anlatılacak kod parçaları, dosya dosya.", gruplar)
 
@@ -1543,7 +1566,7 @@ def bolum_testler():
         a, b = fonksiyon_araligi(dosya, ad)
         satirlar += (f'<div class="ac oge gir"><div class="oge-ust"><div class="oge-ad"><code>{ad}</code><span>{aciklama}</span></div>'
                      f'<div class="oge-dugmeler">{ac_dugme("Kodu göster", "Kodu gizle").replace("<button ", f"<button data-lazy=" + chr(34) + f"{dosya}|{a}|{b}" + chr(34) + " ", 1)}'
-                     f'{bag(dosya, a, b, etiket="Pencerede aç").replace(chr(34) + "kb" + chr(34), chr(34) + "kb dugme-kb" + chr(34))}</div></div>'
+                     f'{bag(dosya, a, b, etiket="Pencerede aç").replace(chr(34) + "kb" + chr(34), chr(34) + "kb dugme-kb" + chr(34))}{gh_dugme(dosya, a, b)}</div></div>'
                      '<div class="ac-kutu"><div class="ac-ic"><div class="t-kod"></div></div></div></div>')
     govde = (
         f'<div class="izgara u2 gir"><div class="sayi-kart"><div class="b" data-say="{n}">0</div><div class="a">test, parametreli koşular dahil, hepsi tek komutla çalışır</div></div>'
@@ -1631,7 +1654,7 @@ def sayfa():
 {css}
 </style>
 </head>
-<body>
+<body data-gh="{GITHUB_TABAN}">
 <nav class="nav" aria-label="Bölümler"><div class="ic">
 <a class="marka" href="#s1">K-NN ve K-Means</a>
 <div class="menu">{menu}
@@ -1645,10 +1668,10 @@ def sayfa():
 <div class="uyari">Eğitim amaçlıdır, doktor yerine geçmez.</div>
 <div class="perde" id="perde"></div>
 <aside class="gor" id="gor" role="dialog" aria-label="Kod görüntüleyici"><header><div class="dosya-adi"></div>
-<a class="dugme" id="vs-link" href="#">VS Code'da aç</a><button class="dugme" id="gor-kapat">Kapat (Esc)</button></header><div class="govde"></div></aside>
+<a class="dugme" id="gh-link" href="#" target="_blank" rel="noopener">GitHub'da aç</a><button class="dugme" id="gor-kapat">Kapat (Esc)</button></header><div class="govde"></div></aside>
 <div class="perde" id="iz-perde"></div>
 <aside class="gor izpen" id="izpen" role="dialog" aria-label="Çalıştırma izi"><header><div class="dosya-adi"></div>
-<button class="dugme" id="iz-kapat">Kapat (Esc)</button></header>
+<a class="dugme" id="iz-gh" href="#" target="_blank" rel="noopener">GitHub'da aç</a><button class="dugme" id="iz-kapat">Kapat (Esc)</button></header>
 <div class="iz-icerik"><div class="iz-sol"><div class="iz-kod" id="iz-kod"></div></div><div class="iz-sag"><p class="iz-baslik" id="iz-baslik"></p><div class="iz-deger" id="iz-deger"></div></div></div>
 <footer class="iz-alt"><button class="dugme kare" id="iz-onceki" aria-label="Önceki adım">{OK_SVG % "M15 5l-7 7 7 7"}</button><span class="iz-sayac" id="iz-sayac">1 / 1</span><button class="dugme kare" id="iz-sonraki" aria-label="Sonraki adım">{OK_SVG % "M9 5l7 7-7 7"}</button></footer></aside>
 <script type="application/json" id="dosya-verisi">{dosya_json}</script>

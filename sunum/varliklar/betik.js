@@ -83,13 +83,12 @@
   var perde = document.getElementById("perde");
   var govde = gor.querySelector(".govde");
   var gAd = gor.querySelector(".dosya-adi");
-  var vsLink = document.getElementById("vs-link");
+  var ghLink = document.getElementById("gh-link");
   var simdiki = null;
 
-  function projeKoku() {
-    var yol = decodeURIComponent(window.location.pathname);
-    var i = yol.lastIndexOf("/sunum/");
-    return i >= 0 ? yol.slice(0, i) : yol.replace(/\/[^\/]*$/, "");
+  /* dosyanin GitHub adresi: taban body'de, satir araligi biliniyorsa #La-Lb eklenir */
+  function ghAdres(ad, a, b) {
+    return document.body.getAttribute("data-gh") + ad + (a ? "#L" + a + (b && b > a ? "-L" + b : "") : "");
   }
   /* satirlari sarilan kod: devam satirlari girintiyle hizali (asili girinti). gizle=true ise yorum ve docstring satirlari atlanir, ardisik bos satirlar teke iner */
   var YORUM = JSON.parse(document.getElementById("yorum-verisi").textContent);
@@ -118,7 +117,7 @@
     b = b || a;
     if (a) for (var k = a; k <= b; k++) { var s = document.getElementById("v" + k); if (s) s.classList.add("vurgu"); }
     gAd.innerHTML = ad + "<small>" + satirlar.length + " satır" + (a ? ", vurgulanan satır " + a + (b > a ? "-" + b : "") : "") + "</small>";
-    vsLink.href = "vscode://file/" + projeKoku() + "/" + ad + ":" + (a || 1);
+    ghLink.href = ghAdres(ad, a, b);
     gor.classList.add("acik");
     perde.classList.add("acik");
     var hedef = document.getElementById("v" + Math.max(1, (a || 1) - 3));
@@ -253,6 +252,9 @@
     izpen.classList.toggle("adim-kip", kip === "adim");
     izpen.setAttribute("aria-label", kip === "adim" ? "Adım adım kod" : "Çalıştırma izi");
     izpen.querySelector(".dosya-adi").innerHTML = baslik + "<small>" + yer + "</small>";
+    var m = /^(.*):(\d+)-(\d+)$/.exec(yer);
+    var izGh = document.getElementById("iz-gh");
+    if (m) { izGh.href = ghAdres(m[1], parseInt(m[2], 10), parseInt(m[3], 10)); izGh.hidden = false; } else { izGh.hidden = true; }
     izpen.classList.add("acik");
     izperde.classList.add("acik");
     izpen.querySelector(".iz-sol").scrollTop = 0;
