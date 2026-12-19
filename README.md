@@ -4,6 +4,11 @@ UCI Heart Disease veri setinin Cleveland alt kümesi (303 kayıt, 13 özellik ve
 
 > **Eğitim amaçlıdır, doktor yerine geçmez.**
 
+## Çevrimiçi
+
+- Sunum sitesi (GitHub Pages): https://fm2-devs.github.io/cleveland-veri-analizi/ Sitedeki dosya adları ve kod pencereleri bu depodaki ilgili dosyaya bağlanır.
+- Panel Streamlit Community Cloud'da yayınlanır: giriş dosyası `panel/app.py`, Python 3.12 (Advanced settings bölümünden seçilir). Bulut, `panel/requirements.txt` dosyasındaki sabit sürümleri kurar; tema ayarı kökteki `.streamlit/config.toml` dosyasından okunur.
+
 ## Kurulum
 
 Python 3.12 gereklidir. `requirements.txt` içindeki sürümler `==` ile sabittir; sonuçlar bu sürümlerle üretildi (sonucu etkileyebilecek dolaylı bağımlılıklar `joblib` ve `threadpoolctl` dahil).
@@ -75,6 +80,10 @@ panel/           Streamlit paneli
   pdf_oku.py       PDF rapor okuma ve doğrulama (yalnızca kendi şablonumuz)
   ornek_rapor_uret.py  sentetik örnek raporları üretir
   ornek_raporlar/  altı örnek rapor PDF'i ve ANAHTAR.md
+  requirements.txt panelin çalışması için gereken sabit sürümler (bulut kurulumu)
+sunum/           Sunum sitesi: `python sunum/olustur.py` ile `index.html` üretilir
+.github/workflows/pages.yml  siteyi GitHub Pages'te yayınlar
+.streamlit/      Streamlit tema ve sunucu ayarı (kökten çalıştırmada okunur)
 sonuclar/        Tablolar ve şekiller (sentez/: artı/eksi sentez notu ve özet tablolar, `python -m kaynak.degerlendirme` ile üretilir)
 testler/         pytest testleri
 ```
