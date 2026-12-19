@@ -432,3 +432,8 @@ button{line-height:1.5}
 .iz-maddeler li.aktif{opacity:1;background:var(--t-vurgu-hafif);border-color:var(--t-vurgu)}
 .iz-maddeler li b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:var(--t-vurgu);color:#fff;font:600 var(--b-ikincil)/1 var(--yazi-tipi);margin-top:1px}
 @media (prefers-reduced-motion:reduce){.iz-maddeler li{transition:none}}
+.gh-dugme{white-space:nowrap}
+.gh-ad{text-decoration:none}
+.gh-ad:hover code{text-decoration:underline}
+.gh-ad code{color:var(--t-vurgu)}
+.dugme[hidden]{display:none}
